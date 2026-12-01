@@ -84,9 +84,11 @@
       <section id="welcome" class="welcome">
         <div class="start">
           <section id="settings-preview" class="settings-preview" aria-label="Local settings preview" hidden>
-            <label for="preview-config">Try your Paperwork settings</label>
-            <p>Choose the JSON file you downloaded from App Composer. These settings last for this visit.</p>
-            <input id="preview-config" type="file" accept=".json,application/json" />
+            <details id="preview-picker" open>
+              <summary id="preview-action">Try your Paperwork settings</summary>
+              <label for="preview-config">Choose the JSON file you downloaded from App Composer. These settings last for this visit.</label>
+              <input id="preview-config" type="file" accept=".json,application/json" />
+            </details>
             <p id="preview-feedback" role="status"></p>
           </section>
           <h1>Fill and sign<br />a PDF.</h1>

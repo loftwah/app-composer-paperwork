@@ -2524,7 +2524,11 @@ function enableSettingsPreview() {
       const config = validateConfiguration(JSON.parse(await file.text()));
       if (attempt !== revision) return;
       applyConfiguration(config);
-      feedback.textContent = "Settings applied. Open the sample below to fill and save a PDF.";
+      const action = $("preview-action");
+      action.textContent = "Change preview settings";
+      $<HTMLDetailsElement>("preview-picker").open = false;
+      action.focus();
+      feedback.textContent = "Settings applied for this visit.";
     } catch (error) {
       if (attempt !== revision) return;
       feedback.textContent = error instanceof SyntaxError
