@@ -1197,15 +1197,16 @@ $<HTMLTextAreaElement>("text-content").oninput = () => {
   }
   drawAdditions();
 };
-$<HTMLTextAreaElement>("text-content").onblur = () => {
-  // Done and tool switches commit explicitly; blur is the fallback for a click
-  // on the page or another control.
+const textOptions = $("text-options");
+textOptions.addEventListener("focusout", (event) => {
+  // Moving to size, width or Done is still part of the same text edit.
+  if (event.relatedTarget instanceof Node && textOptions.contains(event.relatedTarget)) return;
   if (textDraft || textStart) finishText();
-};
+});
 $<HTMLInputElement>("text-size").onchange = () => {
   const item = state.additions.find((a) => a.id === selected);
   if (!item || !doc) return;
-  remember();
+  if (!textDraft && !textStart) remember();
   item.size = Math.min(
     72,
     Math.max(6, Number($<HTMLInputElement>("text-size").value) || 14),
@@ -1216,7 +1217,7 @@ $<HTMLInputElement>("text-size").onchange = () => {
 $<HTMLInputElement>("text-width").onchange = () => {
   const item = state.additions.find((a) => a.id === selected);
   if (!item || !doc || item.kind !== "text") return;
-  remember();
+  if (!textDraft && !textStart) remember();
   item.w = Math.min(
     doc.viewports[pageIndex].width - item.x,
     Math.max(40, Number($<HTMLInputElement>("text-width").value) || 190),
