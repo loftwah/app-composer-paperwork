@@ -13,6 +13,7 @@ import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { exportDocument } from "../src/export.ts";
+import { lines } from "../src/text.ts";
 const options = { disableFontFace: true, useSystemFonts: true };
 async function fixture(file) {
   const bytes = new Uint8Array(readFileSync(file)),
@@ -46,6 +47,19 @@ async function fixture(file) {
     },
   };
 }
+test("overlay text wraps at word boundaries and still splits a word wider than the mark", async () => {
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
+  const font = await pdf.embedFont(readFileSync("public/fonts/SpaceGrotesk.ttf"));
+  assert.deepEqual(lines("Quill fern wren\n\nup   here", 85, 24, font),
+    ["Quill", "fern", "wren", "", "up", "here"]);
+  const longWord = "Gardenbench";
+  const parts = lines(longWord, 55, 24, font);
+  assert.ok(parts.length > 1);
+  assert.equal(parts.join(""), longWord);
+  assert.ok(parts.every((part) => font.widthOfTextAtSize(part, 24) <= 55));
+});
+
 function additions(page = 0) {
   return [
     {

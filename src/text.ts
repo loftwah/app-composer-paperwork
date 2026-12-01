@@ -21,14 +21,28 @@ export function lines(
   font: OpenDocument["font"],
 ): string[] {
   const result: string[] = [];
+  const fits = (value: string) => font.widthOfTextAtSize(value, size) <= width;
   for (const paragraph of text.replace(/\r/g, "").split("\n")) {
     let line = "";
-    for (const c of paragraph) {
-      if (line && font.widthOfTextAtSize(line + c, size) > width) {
+    for (const token of paragraph.match(/[ \t]*[^ \t]+|[ \t]+$/gu) ?? []) {
+      if (fits(line + token)) {
+        line += token;
+        continue;
+      }
+      let next = token;
+      if (line) {
         result.push(line);
         line = "";
+        next = next.replace(/^[ \t]+/, "");
       }
-      line += c;
+      // Split only a word that cannot fit on an empty line.
+      for (const character of next) {
+        if (line && !fits(line + character)) {
+          result.push(line);
+          line = "";
+        }
+        line += character;
+      }
     }
     result.push(line);
   }
