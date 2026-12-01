@@ -1197,12 +1197,15 @@ $<HTMLTextAreaElement>("text-content").oninput = () => {
   }
   drawAdditions();
 };
-const textOptions = $("text-options");
-textOptions.addEventListener("focusout", (event) => {
-  // Moving to size, width or Done is still part of the same text edit.
-  if (event.relatedTarget instanceof Node && textOptions.contains(event.relatedTarget)) return;
-  if (textDraft || textStart) finishText();
-});
+const textEditControls = [$("text-options"), $("color"), button("delete")];
+for (const control of textEditControls) {
+  control.addEventListener("focusout", (event) => {
+    // Ink and Delete sit next to the text group in the toolbar.
+    const next = event.relatedTarget;
+    if (next instanceof Node && textEditControls.some((element) => element.contains(next))) return;
+    if (textDraft || textStart) finishText();
+  });
+}
 $<HTMLInputElement>("text-size").onchange = () => {
   const item = state.additions.find((a) => a.id === selected);
   if (!item || !doc) return;
@@ -1245,7 +1248,7 @@ $<HTMLTextAreaElement>("text-content").onkeydown = (event) => {
 $<HTMLSelectElement>("color").onchange = () => {
   const item = state.additions.find((a) => a.id === selected);
   if (!item || item.kind === "image") return;
-  remember();
+  if (item.kind !== "text" || (!textDraft && !textStart)) remember();
   item.color = $<HTMLSelectElement>("color").value;
   drawAdditions();
 };
@@ -1747,7 +1750,8 @@ function removeSelected() {
     drawAdditions();
     return;
   }
-  remember();
+  remember(textStart ?? state);
+  textStart = undefined;
   state.additions = state.additions.filter((a) => a.id !== selected);
   selected = "";
   showSelection();
