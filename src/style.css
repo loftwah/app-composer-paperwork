@@ -242,6 +242,17 @@ body:not(.has-document) .header-actions :is(#open, #save, #print) {
   max-width: 41ch;
   margin: 0;
 }
+.settings-preview {
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--muted);
+  overflow-wrap: anywhere;
+}
+.settings-preview label { display: block; font-weight: 700; }
+.settings-preview input { display: block; max-width: 100%; font: inherit; }
+.settings-preview p { font-size: 15px; line-height: 1.5; margin: 6px 0 10px; }
+.settings-preview p:empty { display: none; }
+.start > p { overflow-wrap: anywhere; }
 .paper-intake {
   display: grid;
   justify-items: center;

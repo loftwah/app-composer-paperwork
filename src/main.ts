@@ -2492,6 +2492,53 @@ window.addEventListener("drop", (e) => {
     void loadFile(file, stamp);
   });
 });
+function applyConfiguration(config: ReturnType<typeof validateConfiguration>) {
+  const mark = document.querySelector<HTMLAnchorElement>(".wordmark")!;
+  $("app-title").textContent = config.title;
+  mark.title = config.title;
+  mark.setAttribute("aria-label", `${config.title} home`);
+  document.title =
+    config.title + " — Fill, sign and edit PDFs in your browser";
+  document.querySelector(".start > p")!.textContent = config.intro;
+  document.documentElement.dataset.theme =
+    config.theme === "daylight" ? "light" : "dark";
+  button("theme").setAttribute(
+    "aria-pressed",
+    String(config.theme === "midnight"),
+  );
+}
+
+function enableSettingsPreview() {
+  const panel = $("settings-preview");
+  const input = $<HTMLInputElement>("preview-config");
+  const feedback = $("preview-feedback");
+  let revision = 0;
+  panel.hidden = false;
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    const attempt = ++revision;
+    try {
+      if (file.size > 2048) throw Error("Choose a Paperwork settings file of 2 KB or less.");
+      const config = validateConfiguration(JSON.parse(await file.text()));
+      if (attempt !== revision) return;
+      applyConfiguration(config);
+      feedback.textContent = "Settings applied. Open the sample below to fill and save a PDF.";
+    } catch (error) {
+      if (attempt !== revision) return;
+      feedback.textContent = error instanceof SyntaxError
+        ? "Choose the JSON settings file downloaded from App Composer."
+        : error instanceof Error ? error.message : "These settings could not be opened.";
+    }
+  };
+  // Keep the preview in this tab when opening the pictured document.
+  $<HTMLAnchorElement>("pictured-sample").onclick = (event) => {
+    event.preventDefault();
+    openSample();
+  };
+}
+
 async function boot() {
   try {
     const response = await fetch("/paperwork.json");
@@ -2499,23 +2546,13 @@ async function boot() {
     const text = await response.text();
     if (text.length > 2048) throw Error("configuration too large");
     const config = validateConfiguration(JSON.parse(text));
-    const mark = document.querySelector<HTMLAnchorElement>(".wordmark")!;
-    $("app-title").textContent = config.title;
-    mark.title = config.title;
-    mark.setAttribute("aria-label", `${config.title} home`);
-    document.title =
-      config.title + " — Fill, sign and edit PDFs in your browser";
-    document.querySelector(".start > p")!.textContent = config.intro;
-    document.documentElement.dataset.theme =
-      config.theme === "daylight" ? "light" : "dark";
-    button("theme").setAttribute(
-      "aria-pressed",
-      String(config.theme === "midnight"),
-    );
+    applyConfiguration(config);
   } catch {
     status("Using the default editor settings.");
   }
-  const sample = new URL(location.href).searchParams.get("sample");
+  const params = new URLSearchParams(location.search);
+  if (params.get("preview") === "settings") enableSettingsPreview();
+  const sample = params.get("sample");
   if (["garden", "lab"].includes(sample || ""))
     void loadSample(sample === "lab");
 }

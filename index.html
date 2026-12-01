@@ -83,6 +83,12 @@
     <main>
       <section id="welcome" class="welcome">
         <div class="start">
+          <section id="settings-preview" class="settings-preview" aria-label="Local settings preview" hidden>
+            <label for="preview-config">Try your Paperwork settings</label>
+            <p>Choose the JSON file you downloaded from App Composer. These settings last for this visit.</p>
+            <input id="preview-config" type="file" accept=".json,application/json" />
+            <p id="preview-feedback" role="status"></p>
+          </section>
           <h1>Fill and sign<br />a PDF.</h1>
           <p>Type into fields, write on the page or add your signature. Download a finished copy when you’re done.</p>
           <div class="paper-intake">
@@ -123,7 +129,7 @@
             <img class="sample-document" src="/artwork/garden-form-preview-20261128.webp" width="720" height="713"
               alt="The actual fictional Community Garden Volunteer Form." />
           </div>
-          <figcaption><a href="/?sample=garden">Open this sample PDF</a></figcaption>
+          <figcaption><a id="pictured-sample" href="/?sample=garden">Open this sample PDF</a></figcaption>
         </figure>
       </section>
       <section id="editor" class="editor" hidden aria-label="PDF editor">
