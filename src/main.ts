@@ -161,6 +161,8 @@ function syncChrome() {
   for (const id of ["open", "start-open", "sample", "import-help-sample"])
     button(id).disabled = busy;
   button("save").disabled = button("print").disabled = !doc || busy;
+  button("download-original").hidden = !doc;
+  button("download-original").disabled = !doc || busy;
   button("properties").disabled = !doc || busy;
   button("save").textContent = busy && doc ? "Preparing…" : "Save PDF";
   const kind = busy
@@ -317,6 +319,25 @@ for (const key of Object.keys(PROPERTY_KEYS)) {
   const input = $<HTMLTextAreaElement>(`property-${key}`);
   input.addEventListener("input", () => sizePropertyInput(input));
 }
+button("download-original").onclick = () => {
+  if (!doc || busy) return;
+  const sourceUrl = URL.createObjectURL(
+    new Blob([doc.bytes as BlobPart], { type: "application/pdf" }),
+  );
+  const link = document.createElement("a");
+  link.href = sourceUrl;
+  link.download = doc.name;
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(sourceUrl), 1_000);
+  }
+  documentMenu.hidePopover();
+  button("more-actions").focus({ preventScroll: true });
+  status("Original PDF download started. It includes anything already in the source.");
+};
 button("properties").onclick = () => {
   if (!doc || busy) return;
   settleField();
