@@ -874,6 +874,21 @@ async function checkAll(browser, base) {
     await page.locator("#additions [data-object]").count(),
     mixedObjects,
   );
+  await page.locator("#more-actions").click();
+  const originalPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download original PDF" }).click();
+  const original = await originalPromise;
+  assert.equal(original.suggestedFilename(), path.basename(file));
+  assert.deepEqual(readFileSync(await original.path()), readFileSync(file));
+  assert.equal(
+    await page.locator("#document-state").getAttribute("data-state"),
+    "changed",
+  );
+  assert.equal(
+    await page.locator('[data-field="case_note"]').inputValue(),
+    expected.case_note,
+  );
+  receipt.checks.original_pdf_preserves_source_and_unsaved_edits = "pass";
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#save").click();
   const download = await downloadPromise;
