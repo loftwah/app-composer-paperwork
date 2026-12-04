@@ -55,6 +55,7 @@ export type Snapshot = {
 export type Widget = {
   id: string;
   fieldName: string;
+  alternativeText?: string;
   fieldType: string;
   rect: number[];
   fieldValue?: FieldValue;
