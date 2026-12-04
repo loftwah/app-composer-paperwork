@@ -630,12 +630,28 @@ async function checkAll(browser, base) {
     await page.locator("#text-content").fill(value);
     await page.locator("#finish-text").click();
   }
+  await page.locator('button[data-tool="pen"]').click();
+  await page.locator("#size").selectOption("1.5");
+  const finePenStart = await coords(60, 500);
+  await page.mouse.move(finePenStart.x, finePenStart.y);
+  const previewDiameter =
+    2 * Number(await page.locator("#tool-preview circle").getAttribute("r"));
   await stroke([
     [60, 500],
     [110, 486],
     [155, 500],
     [210, 483],
   ]);
+  const finePenStroke = page
+    .locator('#additions [data-kind="ink"] polyline')
+    .first();
+  assert.equal(
+    Number(await finePenStroke.getAttribute("stroke-width")),
+    previewDiameter,
+  );
+  assert.equal(previewDiameter, 1.5);
+  receipt.checks.fine_pen_preview_matches_stroke = "pass";
+  await page.locator("#size").selectOption("2.5");
   await stroke([
     [60, 530],
     [100, 520],
