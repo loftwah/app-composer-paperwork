@@ -557,8 +557,14 @@ async function checkAll(browser, base) {
   await page.locator('[data-field="terms_seen"]').uncheck();
   await page.locator('[data-field="terms_seen"]').check();
   await page.locator('[data-field="terms_seen"]').uncheck();
-  await page.locator('[data-field="contact_method"][value="Post"]').check();
-  await page.locator('[data-field="contact_method"][value="InPerson"]').check();
+  const byPost = page.getByRole("radio", { name: "contact method, Post", exact: true });
+  await byPost.focus();
+  await byPost.press("Space");
+  assert.equal(await byPost.isChecked(), true);
+  const inPerson = page.getByRole("radio", { name: "contact method, In Person", exact: true });
+  await byPost.press("ArrowRight");
+  assert.equal(await inPerson.isChecked(), true);
+  receipt.checks.distinct_native_radio_labels = "pass";
   await page.locator('[data-field="delivery_window"]').selectOption("Morning");
   await page.locator('[data-field="delivery_window"]').selectOption("Evening");
   await page.locator('[data-field="document_type"]').selectOption("Amendment");

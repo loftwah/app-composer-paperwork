@@ -665,6 +665,12 @@ async function renderPage() {
       );
   }
 }
+function readableFieldName(name: string) {
+  return name
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .trim();
+}
 function renderFields() {
   const layer = $("fields");
   layer.replaceChildren();
@@ -740,9 +746,12 @@ function renderFields() {
       transformOrigin: "0 0",
       transform: `scale(${zoom}) ${transforms[rotation] || ""}`,
     });
+    const fieldLabel =
+        widget.alternativeText?.trim() || readableFieldName(widget.fieldName),
+      optionLabel = widget.radioButton ? readableFieldName(input.value) : "";
     input.setAttribute(
       "aria-label",
-      widget.fieldName.replace(/([A-Z])/g, " $1"),
+      optionLabel ? `${fieldLabel}, ${optionLabel}` : fieldLabel,
     );
     input.dataset.field = widget.fieldName;
     input.disabled = !!widget.readOnly;
