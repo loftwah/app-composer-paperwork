@@ -163,6 +163,10 @@ function syncChrome() {
   button("save").disabled = button("print").disabled = !doc || busy;
   button("download-original").hidden = !doc;
   button("download-original").disabled = !doc || busy;
+  const completed = $<HTMLAnchorElement>("open-completed");
+  completed.hidden = !outputUrl || busy;
+  if (completed.hidden) completed.removeAttribute("href");
+  else completed.href = outputUrl;
   button("properties").disabled = !doc || busy;
   button("save").textContent = busy && doc ? "Preparing…" : "Save PDF";
   const kind = busy
@@ -174,7 +178,7 @@ function syncChrome() {
         : dirty
           ? "changed"
           : lastSaved
-            ? "downloaded"
+            ? "download-started"
             : "ready";
   const label = busy
     ? "Creating PDF…"
@@ -185,7 +189,7 @@ function syncChrome() {
         : dirty
           ? "Changes not downloaded"
           : lastSaved
-            ? "PDF downloaded"
+            ? "Download started"
             : "Ready";
   const indicator = $("document-state");
   indicator.dataset.state = kind;
@@ -194,8 +198,8 @@ function syncChrome() {
   indicator.title =
     kind === "changed"
       ? "Your changes are still in this tab. Save PDF to download a copy."
-      : kind === "downloaded"
-        ? "A copy was downloaded. Later changes need another download."
+      : kind === "download-started"
+        ? "Check your browser’s downloads. Later changes need another download."
         : kind === "print"
           ? "The completed PDF is prepared. A print dialog may still need your confirmation."
           : kind === "failed"
@@ -2371,7 +2375,7 @@ async function save(print = false) {
       dirty = JSON.stringify(state) !== lastSaved;
       printReady = false;
       status(
-        "PDF downloaded. Your edits remain in this tab; later changes need another download.",
+        "Download started. You can also open the completed PDF from More.",
       );
     }
   } catch (e) {

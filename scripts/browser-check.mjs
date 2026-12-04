@@ -917,6 +917,14 @@ async function checkAll(browser, base) {
   const completed = output + "/paperwork-lab-interactive-mixed-completed.pdf";
   await download.saveAs(completed);
   const completedBytes = readFileSync(completed);
+  await page.locator("#more-actions").click();
+  const openCompleted = page.getByRole("link", { name: "Open completed PDF" });
+  const openBytes = await openCompleted.evaluate(async (link) =>
+    Array.from(new Uint8Array(await (await fetch(link.href)).arrayBuffer())),
+  );
+  assert.deepEqual(Buffer.from(openBytes), completedBytes);
+  await page.keyboard.press("Escape");
+  receipt.checks.open_completed_matches_download = "pass";
   const savedForm = (await PDFDocument.load(completedBytes)).getForm();
   assert.match(
     savedForm.getTextField("comments").acroField.getDefaultAppearance(),
@@ -933,7 +941,7 @@ async function checkAll(browser, base) {
   receipt.checks.field_and_mixed_browser_journey = "pass";
   assert.equal(
     await page.locator("#document-state").getAttribute("data-state"),
-    "downloaded",
+    "download-started",
   );
   receipt.checks.document_edit_export_state_and_pending_field_undo = "pass";
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -968,6 +976,7 @@ async function checkAll(browser, base) {
   assert.equal(await page.locator("#print-fallback").isVisible(), true);
   await page.locator('[data-field="case_note"]').fill("A later correction");
   assert.equal(await page.locator("#print-fallback").count(), 0);
+  assert.equal(await page.locator("#open-completed").getAttribute("href"), null);
   assert.equal(
     await page.locator("#document-state").getAttribute("data-state"),
     "changed",
