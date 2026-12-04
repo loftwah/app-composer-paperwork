@@ -1462,7 +1462,7 @@ function drawPreview() {
       el("circle", {
         cx: p.x,
         cy: p.y,
-        r: Math.max(2, size / 2),
+        r: size / 2,
         fill: eraser ? "none" : color,
         stroke: eraser ? color : "none",
         "stroke-width": eraser ? 1.5 / zoom : 0,
