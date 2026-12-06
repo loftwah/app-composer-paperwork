@@ -2405,6 +2405,26 @@ button("theme").onclick = () => {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   button("theme").setAttribute("aria-pressed", String(dark));
 };
+const materialKey = "paperwork:control-material";
+const materialButton = button("solid-controls");
+function setSolidControls(solid: boolean) {
+  document.documentElement.dataset.material = solid ? "solid" : "system";
+  materialButton.setAttribute("aria-pressed", String(solid));
+}
+try {
+  setSolidControls(localStorage.getItem(materialKey) === "solid");
+} catch {
+  setSolidControls(false);
+}
+materialButton.onclick = () => {
+  const solid = materialButton.getAttribute("aria-pressed") !== "true";
+  setSolidControls(solid);
+  try {
+    localStorage.setItem(materialKey, solid ? "solid" : "system");
+  } catch {
+    // Storage can be disabled independently of the editor.
+  }
+};
 window.onbeforeunload = (event) => {
   if (dirty) {
     event.preventDefault();
