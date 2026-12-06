@@ -449,16 +449,17 @@ $<HTMLInputElement>("pdf-file").onchange = async (event) => {
   if (file) await loadFile(file);
   input.value = "";
 };
-async function loadSample(lab = false) {
+const samples = {
+  garden: { path: "/examples/garden-form.pdf", name: "Garden form.pdf" },
+  lab: { path: "/examples/paperwork-lab.pdf", name: "Paperwork Lab.pdf" },
+  workshop: { path: "/examples/moss-workshop-ballot.pdf", name: "Moss workshop ballot.pdf" },
+} as const;
+async function loadSample(sample: keyof typeof samples = "garden") {
+  const { path, name } = samples[sample];
   try {
-    const bytes = new Uint8Array(
-      await (
-        await fetch(
-          lab ? "/examples/paperwork-lab.pdf" : "/examples/garden-form.pdf",
-        )
-      ).arrayBuffer(),
-    );
-    await load(bytes, lab ? "Paperwork Lab.pdf" : "Garden form.pdf");
+    const response = await fetch(path);
+    if (!response.ok) throw new Error("Sample unavailable.");
+    await load(new Uint8Array(await response.arrayBuffer()), name);
   } catch {
     showOpenError("The sample could not load. Try opening a local PDF.");
   }
@@ -2591,7 +2592,7 @@ async function boot() {
   const params = new URLSearchParams(location.search);
   if (params.get("preview") === "settings") enableSettingsPreview();
   const sample = params.get("sample");
-  if (["garden", "lab"].includes(sample || ""))
-    void loadSample(sample === "lab");
+  if (sample === "garden" || sample === "lab" || sample === "workshop")
+    void loadSample(sample);
 }
 void boot();
