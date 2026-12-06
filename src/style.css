@@ -1423,9 +1423,9 @@ body[data-drop-hint]::after {
     top: auto;
     left: 8px;
     right: 8px;
-    bottom: calc(58px + env(safe-area-inset-bottom));
+    bottom: var(--signature-bottom, calc(58px + env(safe-area-inset-bottom)));
     width: auto;
-    max-height: min(60dvh, 480px);
+    max-height: min(60dvh, 480px, var(--signature-space, 100dvh));
     padding: 12px;
     border-radius: 12px;
   }

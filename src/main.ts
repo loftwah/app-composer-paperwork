@@ -1947,7 +1947,8 @@ for (const [id, action] of [
 headerActions.insertBefore(mobileHistory, button("more-actions"));
 const MAX_SIGNATURES = 6,
   MAX_SIGNATURE_MEMORY = 20 * 1024 * 1024,
-  signaturePicker = $("signature-tray");
+  signaturePicker = $("signature-tray"),
+  pageControls = document.querySelector<HTMLElement>(".page-bar")!;
 function pickerIsOpen() {
   return signaturePicker.matches(":popover-open");
 }
@@ -1959,6 +1960,7 @@ function closeSignaturePicker(focusButton = false) {
 }
 function positionSignaturePicker() {
   if (!pickerIsOpen()) return;
+  const margin = 8;
   if (!matchMedia("(min-width: 701px)").matches) {
     for (const property of [
       "left",
@@ -1969,11 +1971,19 @@ function positionSignaturePicker() {
       "--caret-x",
     ])
       signaturePicker.style.removeProperty(property);
+    const pickerBottom = pageControls.getBoundingClientRect().top - margin;
+    signaturePicker.style.setProperty(
+      "--signature-bottom",
+      `${innerHeight - pickerBottom}px`,
+    );
+    signaturePicker.style.setProperty(
+      "--signature-space",
+      `${Math.max(0, pickerBottom - margin)}px`,
+    );
     signaturePicker.dataset.placement = "below";
     return;
   }
-  const margin = 8,
-    rect = button("signature").getBoundingClientRect(),
+  const rect = button("signature").getBoundingClientRect(),
     width = Math.min(360, innerWidth - margin * 2);
   signaturePicker.style.width = `${width}px`;
   signaturePicker.style.maxHeight = "";
