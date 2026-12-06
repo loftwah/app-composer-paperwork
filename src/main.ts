@@ -1959,7 +1959,6 @@ function closeSignaturePicker(focusButton = false) {
   if (focusButton) button("signature").focus({ preventScroll: true });
 }
 function positionSignaturePicker() {
-  if (!pickerIsOpen()) return;
   const margin = 8;
   if (!matchMedia("(min-width: 701px)").matches) {
     for (const property of [
@@ -1983,6 +1982,7 @@ function positionSignaturePicker() {
     signaturePicker.dataset.placement = "below";
     return;
   }
+  if (!pickerIsOpen()) return;
   const rect = button("signature").getBoundingClientRect(),
     width = Math.min(360, innerWidth - margin * 2);
   signaturePicker.style.width = `${width}px`;
@@ -2111,6 +2111,9 @@ function openSignaturePicker() {
   signaturePickerOpen = true;
   button("signature").setAttribute("aria-expanded", "true");
 }
+signaturePicker.addEventListener("beforetoggle", (event) => {
+  if (event.newState === "open") positionSignaturePicker();
+});
 signaturePicker.addEventListener("toggle", (event) => {
   const open = (event as Event & { newState?: string }).newState === "open";
   signaturePickerOpen = open;
