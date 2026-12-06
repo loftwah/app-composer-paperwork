@@ -2150,8 +2150,11 @@ document.addEventListener(
 );
 // The Signature button is a native popover invoker: clicking it toggles the
 // picker, and choosing a stamp is what activates the stamp tool.
-button("add-signature").onclick = () =>
+button("add-signature").onclick = () => {
+  $("signature-error").textContent = "";
+  positionSignaturePicker();
   $<HTMLInputElement>("signature-file").click();
+};
 button("close-signature-tray").onclick = () => closeSignaturePicker(true);
 $<HTMLInputElement>("reuse-signature").onchange = (event) => {
   reuseSignature = (event.currentTarget as HTMLInputElement).checked;
@@ -2217,25 +2220,32 @@ async function trimmedSignature(file: File) {
     bitmap.close();
   }
 }
+function signatureError(message: string) {
+  if (!pickerIsOpen()) {
+    status(message, true);
+    return;
+  }
+  $("signature-error").textContent = message;
+  positionSignaturePicker();
+}
+
 $<HTMLInputElement>("signature-file").onchange = async (event) => {
   const input = event.target as HTMLInputElement,
     file = input.files?.[0];
   input.value = "";
   if (!file) return;
   if (file.size > LIMITS.signature)
-    return status("Choose a PNG signature smaller than 5 MB.", true);
+    return signatureError("Choose a PNG signature smaller than 5 MB.");
   if (signatures.length >= MAX_SIGNATURES)
-    return status(
+    return signatureError(
       `The picker holds ${MAX_SIGNATURES} signatures. Remove one before adding another.`,
-      true,
     );
   if (
     signatures.reduce((total, stamp) => total + stamp.bytes, 0) + file.size >
     MAX_SIGNATURE_MEMORY
   )
-    return status(
+    return signatureError(
       "The signature picker is full. Remove a signature before adding another.",
-      true,
     );
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -2265,9 +2275,8 @@ $<HTMLInputElement>("signature-file").onchange = async (event) => {
       "Signature ready. Click the page to place it or drop a PDF to sign page 1.",
     );
   } catch (e) {
-    status(
+    signatureError(
       e instanceof Error ? e.message : "The signature could not be opened.",
-      true,
     );
   }
 };

@@ -1049,6 +1049,16 @@ input {
   margin: 0;
   accent-color: var(--accent);
 }
+.signature-error {
+  margin: 0;
+}
+
+.signature-error:not(:empty) {
+  padding: 6px 8px;
+  border-inline-start: 2px solid currentColor;
+  font-size: 0.875rem;
+}
+
 .signature-picker-actions {
   display: flex;
   align-items: center;
