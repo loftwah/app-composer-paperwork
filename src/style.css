@@ -135,7 +135,6 @@ button svg {
   gap: 24px;
   min-height: 80px;
   padding: 16px 28px;
-  border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
 .app-header .header-actions {
@@ -249,7 +248,6 @@ body:not(.has-document) .header-actions :is(#open, #save, #print) {
 .settings-preview {
   margin-bottom: 24px;
   padding-bottom: 18px;
-  border-bottom: 1px solid var(--muted);
   overflow-wrap: anywhere;
 }
 .settings-preview summary { cursor: pointer; font-weight: 700; padding-block: 10px; }
@@ -364,7 +362,6 @@ body[data-drop-hint] .paper-intake { border-color: var(--accent); }
   font-size: 13px;
 }
 footer {
-  border-top: 1px solid var(--line);
   min-height: 48px;
   display: flex;
   flex-wrap: wrap;
@@ -407,7 +404,6 @@ body.has-document {
   justify-content: flex-start;
   padding: 4px 12px;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
   gap: 12px;
 }
 .toolbar-options {
@@ -481,7 +477,6 @@ body.has-document {
   flex-wrap: wrap;
   padding: 7px 24px;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
 }
 .context-copy {
   min-width: 0;
@@ -767,7 +762,6 @@ input {
   gap: 14px;
   align-items: center;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
 }
 .text-options label {
   display: flex;
@@ -1003,7 +997,6 @@ input {
   gap: 10px;
   margin-top: 2px;
   padding: 9px 0;
-  border-top: 1px solid var(--line);
 }
 .signature-size > span {
   font-size: 11px;
@@ -1065,7 +1058,6 @@ input {
   gap: 10px;
   margin-top: 8px;
   padding-top: 10px;
-  border-top: 1px solid var(--line);
 }
 #add-signature {
   min-height: 40px;
@@ -1616,7 +1608,6 @@ kbd {
 .shortcut-actions {
   margin-top: 22px;
   padding-top: 16px;
-  border-top: 1px solid var(--line);
   display: grid;
   gap: 12px;
 }
@@ -1740,7 +1731,6 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   display: inline;
 }
 .document-menu .compact-actions:not(:empty) {
-  border-bottom: 1px solid var(--line);
   padding-bottom: 4px;
   margin-bottom: 4px;
 }
