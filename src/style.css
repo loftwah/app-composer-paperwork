@@ -25,10 +25,10 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #faf9f7;
+  --bg: #fff;
   --surface: #fff;
-  --paper: #e4e3de;
-  --line: #cdcec8;
+  --paper: #ececec;
+  --line: #ccc;
   --text: #202125;
   --muted: #555b65;
   --focus: #b03b00;
@@ -445,7 +445,7 @@ body.has-document {
   height: 22px;
   object-fit: contain;
   border-radius: 3px;
-  background: #fbfaf7;
+  background: #fff;
 }
 #signature.has-stamp {
   position: relative;
@@ -864,12 +864,12 @@ input {
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background-color: #fbfaf7;
+  background-color: #fff;
   background-image:
-    linear-gradient(45deg, #e6e4de 25%, transparent 25%),
-    linear-gradient(-45deg, #e6e4de 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #e6e4de 75%),
-    linear-gradient(-45deg, transparent 75%, #e6e4de 75%);
+    linear-gradient(45deg, #e6e6e6 25%, transparent 25%),
+    linear-gradient(-45deg, #e6e6e6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e6e6e6 75%),
+    linear-gradient(-45deg, transparent 75%, #e6e6e6 75%);
   background-size: 14px 14px;
   background-position:
     0 0,
