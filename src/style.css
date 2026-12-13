@@ -1928,3 +1928,75 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   :root:not([data-material="solid"]) .sample-preview-stage { border-radius: 10px; overflow: hidden; }
   :root:not([data-material="solid"]) .workspace { background-image: var(--refraction); }
 }
+
+@media screen {
+  body:not(.has-document) .welcome { padding-block: clamp(20px,4vh,44px); gap: clamp(24px,4vw,60px); align-content: center; }
+  .welcome .start h1 { font-size: clamp(3.5rem,6.4vw,6rem); }
+  .welcome .paper-intake { min-height: 106px; margin-top: 18px; grid-template-columns: auto minmax(0,1fr); padding: 20px; align-items: center; gap: 18px; }
+  .welcome .paper-intake p { text-align: start; }
+  .welcome .sample-preview { min-width: 0; }
+  .welcome .sample-preview-stage { overflow: visible; }
+  .welcome .sample-preview figcaption a { justify-content: center; width: 100%; }
+  .welcome .sample-preview .sample-document { grid-column: 8/13; }
+  @media (min-width:1000px) {
+    body:not(.has-document) .welcome { grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); padding-bottom: clamp(56px,15vh,170px); }
+    .welcome .start-actions { gap: 14px; }
+    .welcome .start-actions .privacy { flex: 1; }
+  }
+  @media (max-width:900px) {
+    .welcome .paper-intake { grid-template-columns: 1fr; gap: 9px; padding: 14px; }
+    .welcome .paper-intake p { text-align: center; }
+    .welcome .paper-intake button { width: 100%; justify-content: center; }
+    .welcome .start h1 { font-size: clamp(2.6rem,9.5vw,4rem); }
+  }
+  @media (max-width:700px) {
+    body:not(.has-document) .welcome { align-content: start; padding-block: 20px; gap: 20px; }
+    .welcome .start h1 { max-width: none; margin-bottom: 10px; }
+    .welcome .start > p { margin-block: 0; line-height: 1.4; }
+    .welcome .start-actions { margin-top: 12px; }
+    .welcome .sample-preview { width: min(100%,410px); justify-self: center; }
+  }
+}
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+  :root:not([data-material="solid"]) {
+    --prism: linear-gradient(102deg, #25fff6, #5a8fff 28%, #f86cff 54%, #ff631b 81%, #fff1bd);
+    --ribbon: radial-gradient(ellipse 94% 84% at 83% 110%, transparent 75%, #f9662226 87%, #ff9dda88 88%, transparent 88.6%),
+      radial-gradient(ellipse 79% 108% at -25% -55%, transparent 78%, #21ffe43d 92%, #adfffb88 92.6%, transparent 93%);
+  }
+  :root:not([data-material="solid"]) body {
+    background-image: var(--veil), var(--ribbon), var(--sky);
+    background-size: 100% clamp(58rem, 110vh, 100rem);
+    background-repeat: repeat-y;
+  }
+  :root:not([data-material="solid"]) :is(.welcome .paper-intake,.welcome .sample-preview) {
+    isolation: isolate;
+    position: relative;
+    background-image: var(--refraction);
+    box-shadow: var(--rim), var(--float), inset 0 0 35px #f9662226;
+  }
+  :root:not([data-material="solid"]) :is(.welcome .paper-intake,.welcome .sample-preview)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--prism) 0 0 / 190% 100%;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  :root:not([data-material="solid"]) :is(.sample-document) { box-shadow: 0 0 0 2px #ffffff96, -6px 7px 0 #05eff2, 7px 10px 0 #ff631b, 0 22px 34px -8px var(--drop); }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-material="solid"]) :is(.welcome .paper-intake,.welcome .sample-preview)::before { animation: spectral-edge 2.4s cubic-bezier(.16,.82,.26,1) both; }
+    :root:not([data-material="solid"]) :is(.sample-document) {
+      transition: transform .5s cubic-bezier(.16,.85,.25,1.1), box-shadow .4s;
+    }
+    @media (hover:hover) {
+      :root:not([data-material="solid"]) :is(.welcome .paper-intake,.welcome .sample-preview):is(:hover,:focus-within) :is(.sample-document) {
+        transform: perspective(55rem) translateY(-5px) rotateY(-6deg) rotateZ(-1.5deg);
+        box-shadow: 0 0 0 2px #ffffffb3, -12px 12px 0 #00f5fd, 9px 15px 0 #ff631b, 0 24px 38px -6px var(--drop);
+      }
+    }
+  }
+  @keyframes spectral-edge { from { background-position: 0 0; } to { background-position: 100% 0; } }
+}
