@@ -1844,80 +1844,6 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 .sample-preview a:focus-visible { outline: 2px solid #17181b; outline-offset: 2px; }
 
 /* The refraction lives in the interface, outside the artwork and export surfaces. */
-@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
-  :root:not([data-material="solid"]) {
-    --lens: #100d29c9;
-    --glass-ink: #fff;
-    --muted: #e2e0f8;
-    --sky-base: #090520;
-    --veil: linear-gradient(90deg, #0803249e, #1106326e 65%, #15031d24);
-    --drop: #0303188c;
-    --sky:
-      radial-gradient(ellipse 106% 38% at 16% -10%, transparent 81%, #7223fb6b 93%, #ff2d88a8 98.3%, #ffc595 99%, transparent 99.65%),
-      radial-gradient(ellipse 100% 52% at 101% 2%, transparent 64%, #7300fd91 88%, #227fffcc 96%, #40fffbbf 99%, transparent 99.8%),
-      radial-gradient(ellipse 66% 52% at -24% 71%, transparent 78%, #a647ff80 94%, #ff47cda8 98%, transparent 99%),
-      radial-gradient(ellipse 62% 46% at 96% 46%, #ff288d8c, transparent),
-      radial-gradient(ellipse 47% 44% at 3% 13%, #05d6fe80, transparent),
-      linear-gradient(145deg, #1e086d, #0d092c 44%, #341074 66%, transparent 98%);
-    --refraction:
-      radial-gradient(ellipse 66% 145% at -6% -18%, #1ce5ff69, transparent 72%),
-      radial-gradient(ellipse 54% 166% at 113% 114%, #ff288568, transparent 83%),
-      linear-gradient(117deg, transparent 48%, #a862ff22 66%, #ffffff15 66.35%, transparent 67%);
-    --float: 0 18px 40px -18px var(--drop);
-  }
-  :root:not([data-material="solid"])[data-theme="light"] {
-    --lens: #ffffffd9;
-    --glass-ink: #160a35;
-    --muted: #393254;
-    --sky-base: #f4f2ff;
-    --veil: linear-gradient(90deg, #ffffff80, #ffffff3d);
-    --drop: #44237343;
-    --sky:
-      radial-gradient(ellipse 110% 40% at 16% -10%, transparent 86%, #b577ff8f 96%, #ff5cb8b8 98.3%, #ffa566 99%, transparent 99.65%),
-      radial-gradient(ellipse 100% 52% at 101% 2%, transparent 75%, #bfaaff80 94%, #00d8f5aa 99%, transparent 99.8%),
-      radial-gradient(ellipse 66% 54% at 102% 25%, #ffc7ed, transparent),
-      radial-gradient(ellipse 60% 43% at 0 47%, #a2f5ff, transparent),
-      linear-gradient(145deg, #ece1ff, #fbfaff 52%, #eddcff 73%, transparent);
-    --refraction: linear-gradient(126deg, #5feaff54, transparent 34%, #af70ff1a 68%, #ff46982d);
-  }
-  :root:not([data-material="solid"]) :is(body > .app-header, .paper-intake, .toolbar, .page-bar, .signature-picker, .document-menu, dialog) {
-    background: var(--refraction), var(--lens);
-    box-shadow: var(--float);
-    -webkit-backdrop-filter: blur(24px) saturate(165%);
-    backdrop-filter: blur(24px) saturate(165%);
-  }
-  :root:not([data-material="solid"]) :where(header button, .start-actions button, .paper-intake button, .toolbar button):not(:disabled, [aria-pressed="true"]) {
-    border-radius: 14px;
-    box-shadow: 0 6px 14px -4px var(--drop);
-  }
-  @media (hover: hover) {
-    :root:not([data-material="solid"]) :where(header button, .start-actions button, .paper-intake button, .toolbar button):not(:disabled):hover {
-      box-shadow: 0 10px 22px -6px var(--drop);
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-material="solid"]) :where(header button, .start-actions button, .paper-intake button, .toolbar button):not(:disabled) {
-      transition: translate 180ms ease-out, scale 180ms ease-out, box-shadow 200ms ease-out;
-    }
-    @media (hover: hover) {
-      :root:not([data-material="solid"]) :where(header button, .start-actions button, .paper-intake button, .toolbar button):not(:disabled):hover { translate: 0 -2px; }
-    }
-    :root:not([data-material="solid"]) :where(header button, .start-actions button, .paper-intake button, .toolbar button):not(:disabled):active { translate: 0 1px; scale: .97; }
-  }
-  :root:not([data-material="solid"]) :where(header button, .start-actions button, .paper-intake button, .toolbar button):not(:disabled):active {
-    box-shadow: inset 0 3px 8px var(--drop);
-  }
-  :root:not([data-material="solid"]) main h1 {
-    color: var(--glass-ink);
-    text-shadow: -.035em .03em 0 #00dfff9c, .035em .055em 0 #ff308e92, 0 .16em .35em var(--drop);
-  }
-
-  :root:not([data-material="solid"]) .paper-intake { border-radius: 22px; }
-  :root:not([data-material="solid"]) .welcome h1 { letter-spacing: -.04em; }
-  :root:not([data-material="solid"]) .welcome .sample-preview { border-radius: 20px; box-shadow: 0 18px 35px -8px var(--drop); }
-  :root:not([data-material="solid"]) .sample-preview-stage { border-radius: 10px; overflow: hidden; }
-  :root:not([data-material="solid"]) .workspace { background-image: var(--refraction); }
-}
 
 @media screen {
   body:not(.has-document) .welcome { padding-block: clamp(20px,4vh,44px); gap: clamp(24px,4vw,60px); align-content: center; }
@@ -1950,26 +1876,53 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
   :root:not([data-material="solid"]) {
-    --ribbon: radial-gradient(ellipse 94% 84% at 83% 110%, transparent 75%, #f9662226 87%, #ff9dda88 88%, transparent 88.6%),
-      radial-gradient(ellipse 79% 108% at -25% -55%, transparent 78%, #21ffe43d 92%, #adfffb88 92.6%, transparent 93%);
-  }
-  :root:not([data-material="solid"]) body {
-    background-color: var(--sky-base);
-    background-image:
-      linear-gradient(transparent 65%, var(--sky-base) 99%),
-      var(--veil), var(--ribbon), var(--sky);
-    background-size: 100% clamp(58rem, 110svh, 100rem);
-    background-repeat: no-repeat;
-  }
-  :root:not([data-material="solid"]) :is(.sample-document) { box-shadow: var(--float); }
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-material="solid"]) :is(.sample-document) {
-      transition: transform .5s cubic-bezier(.16,.85,.25,1.1);
+    --sky-base: #16181d;
+    --wash: #282931;
+    --highlight: #ffab79;
+    --panel: color-mix(in srgb, var(--sky-base) 92%, white);
+    --float: 0 16px 38px -18px #0009;
+    &[data-theme="light"] {
+      --sky-base: #f8f9fb;
+      --wash: #e8ebf3;
+      --highlight: #9a3600;
+      --panel: white;
+      --float: 0 16px 38px -18px #19274238;
     }
-    @media (hover:hover) {
-      :root:not([data-material="solid"]) :is(.welcome .paper-intake,.welcome .sample-preview):is(:hover,:focus-within) :is(.sample-document) {
-        transform: perspective(55rem) translateY(-5px) rotateY(-6deg) rotateZ(-1.5deg);
-      }
+    body {
+      background-color: var(--sky-base);
+      background-image:
+        linear-gradient(transparent 40%, var(--sky-base) 99%),
+        radial-gradient(ellipse 78% 88% at 80% 0%, var(--wash), transparent);
+      background-size: 100% 48rem;
+      background-repeat: no-repeat;
+    }
+    body > header { background: none; padding-block: 16px; }
+    main h1 { text-wrap: balance; letter-spacing: -.04em; }
+    main h2 { letter-spacing: -.025em; text-wrap: balance; }
+    main :is(button, .button) { border-radius: 10px; }
+    main :is(input:not([type=checkbox],[type=radio],[type=range]), textarea) { border-radius: 8px; }
+    main summary { cursor: pointer; }
+    main :is(button, .button):not(:disabled) { min-height: 42px; }
+    @media (max-width: 640px) {
+      body > header { padding-block: 12px; }
+    }
+    .welcome .start h1 { font-weight: 700; max-width: 11ch; line-height: .98; }
+    .welcome .start > p { font-size: clamp(1rem,1.6vw,1.3rem); line-height: 1.45; max-width: 36ch; }
+    .welcome .paper-intake { background: var(--panel); border-radius: 12px; padding: clamp(16px,2vw,28px); min-height: 128px; gap: 18px; }
+    #start-open { min-height: 56px; padding-inline: 22px; }
+    .welcome .sample-preview { background: none; padding: 0; box-shadow: none; }
+    .welcome .sample-preview-stage { border-radius: 10px; background: #101419; box-shadow: var(--float); }
+    .welcome .sample-document { box-shadow: 0 18px 36px -12px #0009; }
+    .welcome .sample-preview figcaption { margin-top: 18px; }
+    .welcome #pictured-sample { color: var(--highlight); font-weight: 650; }
+    .toolbar, .page-bar { background: var(--panel); }
+    .toolbar button { border-radius: 7px; }
+    @media (min-width:1000px) {
+      body:not(.has-document) .welcome { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 6%; padding-bottom: 7vh; }
+    }
+    @media (max-width:700px) {
+      .welcome .paper-intake { min-height: auto; gap: 10px; }
+      .welcome .start h1 { font-size: clamp(2.45rem,10vw,4rem); }
     }
   }
 }
