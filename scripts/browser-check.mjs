@@ -1,3 +1,4 @@
+import { sharePath } from "./seo.mjs";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -340,7 +341,7 @@ async function checkAll(browser, base) {
     requests.push({ url: r.url(), method: r.method(), body: r.postData() }),
   );
   await page.goto(base);
-  await page.locator(".press-illustration img").evaluate((img) => img.decode());
+  await page.locator(".sample-preview .sample-press").evaluate((img) => img.decode());
   const publicTitle =
     JSON.parse(readFileSync("public/paperwork.json", "utf8")).title +
     " — Fill, sign and edit PDFs in your browser";
@@ -357,10 +358,7 @@ async function checkAll(browser, base) {
     }));
     assert.equal(metadata.canonical, publicOrigin + "/");
     assert.equal(metadata.schema.url, publicOrigin + "/");
-    assert.equal(
-      metadata.image,
-      publicOrigin + "/social/paperwork-20261024.png",
-    );
+    assert.equal(metadata.image, publicOrigin + sharePath);
     receipt.checks.static_and_rendered_search_sharing_metadata = "pass";
   }
 
@@ -1284,7 +1282,7 @@ async function checkAll(browser, base) {
   activePage = phone;
   await phone.goto(base);
   await phone
-    .locator(".press-illustration img")
+    .locator(".sample-preview .sample-press")
     .evaluate((img) => img.decode());
   await phone.screenshot({
     path: output + "/welcome-phone-dark.png",
