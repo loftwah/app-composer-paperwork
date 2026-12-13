@@ -1874,7 +1874,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   }
 }
 
-@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   :root:not([data-material="solid"]) {
     --sky-base: #16181d;
     --wash: #282931;
