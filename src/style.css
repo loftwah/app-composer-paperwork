@@ -1977,6 +1977,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   :root body :is(.history, .stamp-callout, .signature-picker, .signature-preview-image-wrap, .signature-size-options, .shortcuts-panel, .control-material, .sample-document, body:not([data-drop-hint]) .paper-intake, dialog, kbd),
   :root body button:not([aria-pressed="true"], [aria-selected="true"], [aria-current], .selected, .active),
+  #theme,
   #app-navigation button[data-close-apps] {
     border-color: transparent;
   }
