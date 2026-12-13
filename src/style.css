@@ -1849,6 +1849,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
     --lens: #100d29c9;
     --glass-ink: #fff;
     --muted: #e2e0f8;
+    --sky-base: #090520;
     --veil: linear-gradient(90deg, #0803249e, #1106326e 65%, #15031d24);
     --drop: #0303188c;
     --sky:
@@ -1868,6 +1869,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
     --lens: #ffffffd9;
     --glass-ink: #160a35;
     --muted: #393254;
+    --sky-base: #f4f2ff;
     --veil: linear-gradient(90deg, #ffffff80, #ffffff3d);
     --drop: #44237343;
     --sky:
@@ -1877,11 +1879,6 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
       radial-gradient(ellipse 60% 43% at 0 47%, #a2f5ff, transparent),
       linear-gradient(145deg, #ece1ff, #fbfaff 52%, #eddcff 73%, transparent);
     --refraction: linear-gradient(126deg, #5feaff54, transparent 34%, #af70ff1a 68%, #ff46982d);
-  }
-  :root:not([data-material="solid"]) body {
-    background-image: var(--veil), var(--sky);
-    background-size: 100% clamp(60rem, 110vh, 94rem);
-    background-repeat: no-repeat;
   }
   :root:not([data-material="solid"]) :is(body > .app-header, .paper-intake, .toolbar, .page-bar, .signature-picker, .document-menu, dialog) {
     background: var(--refraction), var(--lens);
@@ -1957,9 +1954,12 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
       radial-gradient(ellipse 79% 108% at -25% -55%, transparent 78%, #21ffe43d 92%, #adfffb88 92.6%, transparent 93%);
   }
   :root:not([data-material="solid"]) body {
-    background-image: var(--veil), var(--ribbon), var(--sky);
-    background-size: 100% clamp(58rem, 110vh, 100rem);
-    background-repeat: repeat-y;
+    background-color: var(--sky-base);
+    background-image:
+      linear-gradient(transparent 65%, var(--sky-base) 99%),
+      var(--veil), var(--ribbon), var(--sky);
+    background-size: 100% clamp(58rem, 110svh, 100rem);
+    background-repeat: no-repeat;
   }
   :root:not([data-material="solid"]) :is(.sample-document) { box-shadow: var(--float); }
   @media (prefers-reduced-motion: no-preference) {
