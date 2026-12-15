@@ -90,9 +90,13 @@
             <p id="preview-feedback" role="status"></p>
           </section>
           <h1>Fill and sign<br />a PDF.</h1>
-          <p>Type into fields, write on the page or add your signature. Download a finished copy when you’re done.</p>
+          <p>Fill fields, write on the page and download a copy before leaving.</p>
+          <div id="device-note">
+            On <strong>desktop</strong>, save your PDF before printing. Chrome printing was inconsistent in tests.
+            <br />On a <strong>phone</strong>, save a copy before leaving. Printing and stylus input are untested on physical phones.
+          </div>
           <div class="paper-intake">
-            <button id="start-open" class="primary">
+            <button id="start-open" class="primary" aria-describedby="device-note drop-hint">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5" />
               </svg>

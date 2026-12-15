@@ -2014,3 +2014,12 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   #review-summary { max-height: 3em; overflow-y: auto; margin: 4px 0; }
   #review-dialog { padding: 10px; }
 }
+
+#device-note {
+  max-width: 54ch;
+  margin-block: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+#device-note strong { color: var(--text); }
