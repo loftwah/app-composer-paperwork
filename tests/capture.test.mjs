@@ -1,3 +1,8 @@
+import { PNG } from "pngjs";
+import { spawnSync } from "node:child_process";
+import { writeFileSync, symlinkSync, existsSync } from "node:fs";
+import { captureStage, recoverCaptures } from "../scripts/lib/capture.mjs";
+
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, readdirSync } from "node:fs";
@@ -48,3 +53,56 @@ test("capture counts PNG bytes across paths and leaves existing evidence intact"
   assert.equal(readFileSync(path, "utf8"), "abc");
   assert.deepEqual(readdirSync(root), ["first.png"]);
 });
+
+test(
+  "next check recovers only a matching interrupted PNG from a dead owner",
+  { skip: typeof process.getuid !== "function" },
+  async (t) => {
+    const root = mkdtempSync(join(tmpdir(), "paperwork-interrupted-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const helper = new URL("../scripts/lib/capture.mjs", import.meta.url).href;
+    const bytes = PNG.sync.write(new PNG({ width: 1, height: 1 }));
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+ import {captureStage} from "${helper}";
+ import {writeFileSync} from "node:fs";
+ const bytes=Buffer.from("${bytes.toString("base64")}","base64");
+ writeFileSync(captureStage(process.cwd(),bytes),bytes,{mode:0o600});
+ process.kill(process.pid,"SIGKILL");
+ `,
+      ],
+      { cwd: root },
+    );
+    assert.equal(result.signal, "SIGKILL");
+    const [name] = readdirSync(root);
+    const abandoned = join(root, name);
+    const live = captureStage(root, bytes);
+    writeFileSync(live, bytes, { mode: 0o600 });
+    const changed = abandoned.replace(
+      /-[a-f0-9]{64}.tmp$/,
+      "-" + "0".repeat(64) + ".tmp",
+    );
+    writeFileSync(changed, "changed", { mode: 0o600 });
+    const decoy = join(root, "keep.pdf");
+    writeFileSync(decoy, "keep");
+    const link = abandoned.replace(
+      /-[a-f0-9]{64}.tmp$/,
+      "-" + "1".repeat(64) + ".tmp",
+    );
+    symlinkSync(decoy, link);
+    assert.deepEqual(recoverCaptures(root), [{ name, bytes: bytes.length }]);
+    assert(existsSync(abandoned));
+    await createCapture()(
+      { screenshot: async () => bytes },
+      { path: join(root, "new.png") },
+    );
+    assert(!existsSync(abandoned));
+    assert.deepEqual(recoverCaptures(root, { apply: true }), []);
+    for (const path of [live, changed, link, decoy]) assert(existsSync(path));
+    assert.equal(readFileSync(decoy, "utf8"), "keep");
+  },
+);
