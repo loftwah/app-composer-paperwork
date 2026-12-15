@@ -27,6 +27,8 @@ Open a PDF, or Try a sample. Select fills native fields and moves additions. Pen
 
 The [Linkarooie workshop ballot](https://paperwork.loftwah.com/?sample=workshop) comes with five editable fields for two initial counts, the reason and the two counts after a new event. [Run the matching Academy lesson](https://maestro.loftwah.com/depot-academy/linkarooie.html#ci). Regenerate the file with `node scripts/moss-workshop-ballot.mjs DIAGRAM.png public/examples/moss-workshop-ballot.pdf` using the [pinned event-trays v1 picture](https://github.com/loftwah/app-composer/blob/fe055fee738e29d75a7540b893e6b338a616dcff/public/diagrams/event-trays/linkarooie-trays-v1.png).
 
+In Review PDF, search for a label, mark, status or exact page number. Try `page 2 blank` to find empty fields on the second page. Press Enter to focus the first match, then Enter again to go to it. Search stays in this tab and excludes your answers.
+
 Added objects remain individually editable in this session. After saving, they are ordinary page content; native PDF fields remain editable on reopening. Download before closing: nothing is silently saved.
 
 More → Document properties shows title, author, subject and keywords for editing, with creator/producer/date/custom/XMP details for inspection. Apply is one Undo/Redo step; Cancel or Escape discards the dialog draft. Save/Print includes applied metadata, including Unicode text. Unedited metadata is preserved. Changed properties remove the conflicting document XMP packet; Clear properties also clears the document Info dictionary. Only newly unreferenced metadata objects are purged, preserving objects shared with pages. This is document property editing, not page redaction or removal of attachments/metadata elsewhere in the file.

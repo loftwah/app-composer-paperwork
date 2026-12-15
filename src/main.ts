@@ -2374,31 +2374,35 @@ const reviewDialog = $<HTMLDialogElement>("review-dialog");
 const reviewList = $("review-list");
 const reviewSearch = $<HTMLInputElement>("review-search");
 const reviewCount = $("review-count");
+// Index only labels and status for this open dialog. Never include answers.
+const reviewRows: { control: HTMLButtonElement; heading: HTMLElement; text: string; page: number }[] = [];
 reviewSearch.oninput = () => {
   const query = reviewSearch.value.trim().toLowerCase();
+  const page = /\bpage\s+(\d+)\b/.exec(query);
+  const terms = query.replace(page?.[0] ?? "", "").trim().split(/\s+/);
   let visible = 0;
-  let section: HTMLElement | undefined;
-  for (const entry of reviewList.children) {
-    if (!(entry instanceof HTMLElement)) continue;
-    if (entry.tagName === "H3") {
-      section = entry;
-      entry.hidden = true;
-      continue;
-    }
-    // Search only the displayed labels and status, never the answers.
-    const label = Array.from(entry.children, child => child.textContent).join(" ");
-    entry.hidden = !label.toLowerCase().includes(query);
-    if (!entry.hidden) {
+  const headings = new Set<HTMLElement>();
+  for (const row of reviewRows) {
+    const matches = (!page || row.page === Number(page[1])) && terms.every(term => row.text.includes(term));
+    if (row.control.hidden === matches) row.control.hidden = !matches;
+    if (matches) {
       visible++;
-      if (section) section.hidden = false;
+      headings.add(row.heading);
     }
   }
+  for (const heading of reviewList.querySelectorAll("h3")) heading.hidden = !headings.has(heading);
   reviewCount.textContent = !query ? "" : visible === 0
     ? "No matches. Try a field label, mark or page number."
     : visible === 1 ? "1 match" : `${visible} matches`;
   reviewList.scrollTop = 0;
 };
+reviewSearch.onkeydown = (event) => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  reviewRows.find(row => !row.control.hidden)?.control.focus();
+};
 function resetReview() {
+  reviewRows.length = 0;
   reviewSearch.value = "";
   reviewCount.textContent = "";
   reviewList.replaceChildren();
@@ -2416,12 +2420,13 @@ button("review").onclick = () => {
   const missing = fields.filter(field => field.missing);
   const marks = state.additions.map((item, index) => ({ item, index, field: coveredField(item) }));
   const warnings = marks.filter(mark => mark.field);
-  reviewList.replaceChildren();
+  resetReview();
   $("review-summary").textContent = [
     missing.length ? `${missing.length} required ${missing.length === 1 ? "field needs" : "fields need"} an answer.` : "",
     warnings.length ? "A form field may cover a mark in the saved PDF." : "",
     "Choose a field or mark to go to it.",
   ].filter(Boolean).join(" ");
+  let currentHeading: HTMLElement;
   function row(name: string, detail: string, target: Parameters<typeof jumpTo>[0]) {
     const control = document.createElement("button");
     const title = document.createElement("span");
@@ -2433,11 +2438,13 @@ button("review").onclick = () => {
       closeReview();
       void jumpTo(target);
     };
+    reviewRows.push({control, heading: currentHeading, text: (name + " " + note.textContent).toLowerCase(), page: target.page + 1});
     reviewList.append(control);
   }
   function heading(label: string) {
     const title = document.createElement("h3");
     title.textContent = label;
+    currentHeading = title;
     reviewList.append(title);
   }
   for (const attention of [true, false]) {

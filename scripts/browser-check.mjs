@@ -613,6 +613,9 @@ async function checkAll(browser, base) {
   await page.locator("#review-search").fill("no matching field or mark");
   assert.equal(await page.locator("#review-list :visible").count(), 0);
   assert.match(await page.locator("#review-count").innerText(), /No matches/);
+  await page.locator("#review-search").fill("page 2 native");
+  await page.locator("#review-search").press("Enter");
+  assert.equal(await page.locator("#review-list button:visible").first().evaluate(el => el === document.activeElement), true);
   await page.locator("#review-search").fill(" PAGE 2 ");
   assert.ok((await page.locator("#review-list button:visible").allInnerTexts()).every(text => text.includes("Page 2")));
   await page.locator("#review-list button").filter({ hasText: /Native field on same page as drawings/i }).first().click();
@@ -1459,6 +1462,30 @@ async function checkAll(browser, base) {
     "Fictional Phone Editor",
   );
   receipt.checks.phone_properties_export = "pass";
+
+  // A prefix match would put page 10 in the results for page 1.
+  const numbered = await PDFDocument.create();
+  for (let i = 1; i <= 10; i++) {
+    const sheet = numbered.addPage();
+    numbered.getForm().createTextField("Field " + i).addToPage(sheet);
+  }
+  const review = await browser.newPage();
+  try {
+    await review.goto(base);
+    await review.locator("#pdf-file").setInputFiles({
+      name: "synthetic-pages.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await numbered.save()),
+    });
+    await review.locator("#review").click();
+    await review.locator("#review-search").fill("page 1");
+    const matches = review.locator("#review-list button:visible");
+    assert.equal(await matches.count(), 1);
+    assert.match(await matches.innerText(), /Page 1 · Blank/);
+    receipt.checks.review_exact_page = "pass";
+  } finally {
+    await review.close();
+  }
 }
 try {
   await new Promise((resolve, reject) => {
