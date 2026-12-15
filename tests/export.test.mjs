@@ -8,6 +8,7 @@ import {
   decodePDFRawStream,
 } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import { PNG } from "pngjs";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -137,6 +138,23 @@ test("native fields, Unicode, ink and transparent signature survive one save and
     const bytes = await exportDocument(doc, state),
       pdf = await PDFDocument.load(bytes),
       f = pdf.getForm();
+    // A white rectangle under the signature can cover the original form.
+    // Compare every saved opacity sample against the fictional PNG.
+    const signature = PNG.sync.read(
+      readFileSync("public/examples/fictional-signature.png"),
+    );
+    const expectedAlpha = signature.data.filter((_, index) => index % 4 === 3);
+    const images = pdf.getPage(0).node.Resources().lookup(PDFName.of("XObject"));
+    const alphaMatches = images.entries().some(([, ref]) => {
+      const mask = pdf.context.lookup(ref).dict.lookup(PDFName.of("SMask"));
+      return (
+        mask &&
+        mask.dict.lookup(PDFName.of("Width")).asNumber() === signature.width &&
+        mask.dict.lookup(PDFName.of("Height")).asNumber() === signature.height &&
+        expectedAlpha.equals(decodePDFRawStream(mask).decode())
+      );
+    });
+    assert.ok(alphaMatches, "Export must preserve the complete signature alpha channel");
     assert.equal(f.getTextField("fullName").getText(), "Renée Example");
     assert.equal(f.getTextField("notes").getText(), "First line\nSecond line");
     assert.equal(f.getCheckBox("updates").isChecked(), true);
