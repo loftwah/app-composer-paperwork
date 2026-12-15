@@ -2372,12 +2372,43 @@ function reviewLabel(label: string | undefined, name: string) {
 }
 const reviewDialog = $<HTMLDialogElement>("review-dialog");
 const reviewList = $("review-list");
-function closeReview() {
-  reviewDialog.close();
+const reviewSearch = $<HTMLInputElement>("review-search");
+const reviewCount = $("review-count");
+reviewSearch.oninput = () => {
+  const query = reviewSearch.value.trim().toLowerCase();
+  let visible = 0;
+  let section: HTMLElement | undefined;
+  for (const entry of reviewList.children) {
+    if (!(entry instanceof HTMLElement)) continue;
+    if (entry.tagName === "H3") {
+      section = entry;
+      entry.hidden = true;
+      continue;
+    }
+    // Search only the displayed labels and status, never the answers.
+    const label = Array.from(entry.children, child => child.textContent).join(" ");
+    entry.hidden = !label.toLowerCase().includes(query);
+    if (!entry.hidden) {
+      visible++;
+      if (section) section.hidden = false;
+    }
+  }
+  reviewCount.textContent = !query ? "" : visible === 0
+    ? "No matches. Try a field label, mark or page number."
+    : visible === 1 ? "1 match" : `${visible} matches`;
+  reviewList.scrollTop = 0;
+};
+function resetReview() {
+  reviewSearch.value = "";
+  reviewCount.textContent = "";
   reviewList.replaceChildren();
 }
+function closeReview() {
+  reviewDialog.close();
+  resetReview();
+}
 button("review-close").onclick = closeReview;
-reviewDialog.oncancel = () => reviewList.replaceChildren();
+reviewDialog.oncancel = resetReview;
 button("review").onclick = () => {
   if (!doc || busy || $("page").inert) return;
   settleField();

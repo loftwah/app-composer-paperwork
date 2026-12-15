@@ -1948,6 +1948,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   padding: 18px;
 }
 #review-dialog[open] {
+  height: min(580px, calc(100dvh - 32px));
   display: flex;
   flex-direction: column;
 }
@@ -1991,3 +1992,25 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 #review-list button:hover, #review-list button:focus-visible { border-color: var(--focus); }
 #review-list small { font-size: 12px; }
 #review { border-color: var(--control-edge); }
+
+.review-find { font-size: 14px; font-weight: 600; }
+#review-search {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 5px 0;
+  border: 1px solid var(--control-edge);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-weight: 400;
+  font-family: inherit;
+  font-size: 16px;
+  padding-inline: 10px;
+}
+#review-count:not(:empty) { font-size: 14px; margin-block: 4px; }
+#review-list [hidden] { display: none; }
+@media (max-height: 450px) {
+  #review-summary { max-height: 3em; overflow-y: auto; margin: 4px 0; }
+  #review-dialog { padding: 10px; }
+}

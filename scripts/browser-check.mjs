@@ -493,6 +493,8 @@ async function checkAll(browser, base) {
   assert.match(await page.locator("#status").innerText(), /form field may cover/);
   await page.keyboard.press("Escape");
   await page.locator("#review").click();
+  await page.locator("#review-search").fill("overlaps");
+  assert.equal(await page.locator("#review-list button:visible").count(), 1);
   await page.locator("#review-list button").filter({ hasText: "Overlaps" }).click();
   assert.equal(await page.evaluate(() => document.activeElement.dataset.kind), "tick");
   receipt.checks.review_recovers_covered_tick = "pass";
@@ -607,6 +609,12 @@ async function checkAll(browser, base) {
   receipt.checks.find_blank_across_pages_and_clear_dropdown = "pass";
   await go(0);
   await page.locator("#review").click();
+  assert.equal(await page.locator("#review-search").inputValue(), "");
+  await page.locator("#review-search").fill("no matching field or mark");
+  assert.equal(await page.locator("#review-list :visible").count(), 0);
+  assert.match(await page.locator("#review-count").innerText(), /No matches/);
+  await page.locator("#review-search").fill(" PAGE 2 ");
+  assert.ok((await page.locator("#review-list button:visible").allInnerTexts()).every(text => text.includes("Page 2")));
   await page.locator("#review-list button").filter({ hasText: /Native field on same page as drawings/i }).first().click();
   await ready(1);
   await page.waitForFunction(() => document.activeElement.dataset.field === "case_note");

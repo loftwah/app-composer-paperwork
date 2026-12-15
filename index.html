@@ -611,6 +611,11 @@
         <button id="review-close" autofocus>Close</button>
       </header>
       <p id="review-summary"></p>
+      <label class="review-find">Find a field or mark
+        <input id="review-search" type="search" autocomplete="off" spellcheck="false"
+          placeholder="Try name, page 2 or tick" aria-controls="review-list" />
+      </label>
+      <div id="review-count" role="status"></div>
       <div id="review-list"></div>
     </dialog>
     <dialog id="replace-dialog">
