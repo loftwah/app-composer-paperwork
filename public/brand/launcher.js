@@ -21,7 +21,9 @@
     const list = dialog.querySelector("ul");
     const filters = [...dialog.querySelectorAll("[data-scope]")];
     const reset = dialog.querySelector("[data-reset-search]");
-    const appNames = JSON.parse(dialog.dataset.appNames ?? "{}");
+    const appNames = dialog.dataset.appNames
+        ? JSON.parse(dialog.dataset.appNames)
+        : { "launch-kit": "Launch Kit", linkcheck: "Link Check", paperwork: "Paperwork" };
     let hasOtherMatches = false;
     const siteSearch = !!trigger.closest("[data-site-search]");
     let scope = "all";

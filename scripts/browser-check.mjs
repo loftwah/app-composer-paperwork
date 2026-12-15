@@ -145,6 +145,8 @@ async function checkLdrawAppsMenu(page, label, open) {
     true,
     label + ": the Apps menu opens",
   );
+  assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollLeft===0));
+  assert.equal(await dialog.locator('[data-scope="apps"]').getAttribute("aria-pressed"), "true");
   for (const [query,href] of [
     ["Play","https://composer.loftwah.com/play"],
     ["Spin","https://spin.loftwah.com/"],
@@ -156,6 +158,7 @@ async function checkLdrawAppsMenu(page, label, open) {
     assert.equal(await destination.count(),1,label+" "+query+" destination");
     assert(await destination.isVisible());
   }
+  await dialog.locator('[data-scope="all"]').click();
   await search.fill("LDraw");
   const rows = dialog.locator(
     '[data-destination][data-launcher-group="apps"]:not([hidden])',
@@ -1572,6 +1575,19 @@ async function checkFillForm(browser, base, width) {
   try {
     await page.goto(base);
     await page.locator("#pdf-file").setInputFiles(file);
+    if (mobile) {
+      await page.locator("#review").waitFor();
+      await act(page.locator("#more-actions"));
+      await act(page.locator("[data-open-apps]"));
+      const menu=page.locator("#app-navigation");
+      await menu.waitFor();
+      const fits=()=>menu.evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollLeft===0);
+      assert(await fits());
+      await capture(page,{path: output + "/apps-home-" + width + ".png"});
+      await act(menu.locator('[data-scope="all"]'));
+      assert(await fits());
+      await act(menu.locator("[data-close-apps]"));
+    }
     await act(page.locator("#next-blank"));
     const zoom = await page.locator("#zoom-label").innerText();
     const buttons = await page.locator(".context-options button:visible").evaluateAll(

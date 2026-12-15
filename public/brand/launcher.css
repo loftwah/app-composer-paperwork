@@ -99,6 +99,7 @@ html.launcher-open { overflow: hidden; scroll-behavior: auto; }
 }
 #app-navigation[open], #app-navigation:has(.launcher-all)[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   height: var(--launcher-height, calc(100dvh - 24px));
   overflow: hidden;
@@ -429,8 +430,8 @@ html:root :is(input, textarea, select) { font-size: max(16px, 1rem); }
 @media (max-width: 520px) {
   #app-navigation .launcher-feedback button { padding-inline: 9px; gap: 5px; flex: auto; }
   #app-navigation[data-app-names] li a { padding: 10px 5px; gap: 8px; }
-  #app-navigation[data-app-names] .launcher-keys { display: none; }
-  #app-navigation[data-app-names] .launcher-footer { justify-content: end; }
+  #app-navigation .launcher-keys { display: none; }
+  #app-navigation .launcher-footer { justify-content: end; }
 }
 #app-navigation[data-compact][data-app-names] {
   grid-template-columns: minmax(0,1fr) 44px;

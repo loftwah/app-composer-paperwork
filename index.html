@@ -684,7 +684,14 @@
       <label
         >Find an app or task<input type="search" autocomplete="off"
       /></label>
-      <p role="status" aria-live="polite"></p>
+      <div class="launcher-feedback">
+        <div class="launcher-filters" role="group" aria-label="Filter results">
+          <button type="button" data-scope="all">All</button>
+          <button type="button" data-scope="apps">Apps</button>
+        </div>
+        <p role="status" aria-live="polite"></p>
+        <button type="button" data-reset-search hidden>Clear search</button>
+      </div>
       <ul>
         <li data-destination>
           <a href="https://showcase.loftwah.com/"
