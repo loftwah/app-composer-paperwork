@@ -1,3 +1,4 @@
+import { capture } from "./lib/capture.mjs";
 // Toolbar/options height stability and page-navigation regression.
 // Run after `pnpm build`; PAPERWORK_ORIGIN selects a deployed build.
 import { createServer } from "node:http";
@@ -238,7 +239,7 @@ try {
         `${label}: ${tool} must not move the PDF or page controls`,
       );
       if (["eraser", "tick"].includes(tool))
-        await page.screenshot({
+        await capture(page, {
           path: `${output}/${label}-${tool}.png`,
         });
     }
@@ -308,7 +309,7 @@ try {
       `${label}: previous page control works after scrolling`,
     );
     receipt.checks[`${label}_page_controls_and_scroll`] = "pass";
-    await page.screenshot({ path: `${output}/${label}-navigation.png` });
+    await capture(page, { path: `${output}/${label}-navigation.png` });
     await context.close();
   }
   checksFinished = true;

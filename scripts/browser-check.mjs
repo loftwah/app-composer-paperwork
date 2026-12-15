@@ -1,3 +1,4 @@
+import { capture } from "./lib/capture.mjs";
 import { sharePath } from "./seo.mjs";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -204,7 +205,7 @@ async function checkLdrawAppsMenu(page, label, open) {
     label + ": the open menu does not overflow horizontally",
   );
   const screenshot = output + "/apps-menu-" + label + ".png";
-  await page.screenshot({ path: screenshot });
+  await capture(page, { path: screenshot });
   await page.keyboard.press("Escape");
   assert.equal(
     await dialog.evaluate((el) => el.open),
@@ -285,7 +286,7 @@ async function checkReplacementRecovery(browser, base, label, options) {
   assert.equal(await nameField.inputValue(), "Fictional retained name");
   assert.equal(await mark.count(), 1);
   assert.match(await page.locator("#status").textContent(), /first page.*different PDF or a new copy/);
-  await page.screenshot({ path: output + "/replacement-recovery-" + label + ".png" });
+  await capture(page, { path: output + "/replacement-recovery-" + label + ".png" });
 
   await undo.click();
   assert.equal(await mark.count(), 0);
@@ -362,9 +363,9 @@ async function checkAll(browser, base) {
   }
 
   assert.equal(await page.locator("#save").isVisible(), false);
-  await page.screenshot({ path: output + "/welcome-desktop-dark.png" });
+  await capture(page, { path: output + "/welcome-desktop-dark.png" });
   await page.locator("#theme").click();
-  await page.screenshot({ path: output + "/welcome-desktop-light.png" });
+  await capture(page, { path: output + "/welcome-desktop-light.png" });
   await page.locator("#theme").click();
   await page.locator(".shortcuts-trigger").click();
   assert(
@@ -459,7 +460,7 @@ async function checkAll(browser, base) {
     "",
   );
   await page.locator("#undo").click();
-  await page.screenshot({ path: output + "/desktop-fields.png" });
+  await capture(page, { path: output + "/desktop-fields.png" });
 
   // Text stays active across several entries; Done does not switch tools.
   await page.locator('button[data-tool="text"]').click();
@@ -772,7 +773,7 @@ async function checkAll(browser, base) {
     true,
     "Signature opens a floating picker",
   );
-  await page.screenshot({ path: output + "/signature-picker-empty.png" });
+  await capture(page, { path: output + "/signature-picker-empty.png" });
   await page.locator("#reuse-signature").check();
   await assertStationary(signatureLayout, "Opening the signature picker");
   await addSignatureFile(fixture + "/demo-signature-transparent.png");
@@ -804,7 +805,7 @@ async function checkAll(browser, base) {
     true,
     "The picker shows a real preview of the selected signature",
   );
-  await page.screenshot({ path: output + "/signature-picker-preview.png" });
+  await capture(page, { path: output + "/signature-picker-preview.png" });
   await addSignatureFile("public/examples/fictional-signature.png");
   await page.waitForFunction(
     () => document.querySelectorAll("#signature-list li").length === 2,
@@ -874,7 +875,7 @@ async function checkAll(browser, base) {
   receipt.checks.signature_alpha_bounds_and_proportional_resize = "pass";
   await page.locator('[data-field="case_note"]').fill(expected.case_note);
   await page.locator('[data-field="case_note"]').press("Tab");
-  await page.screenshot({ path: output + "/desktop-mixed.png" });
+  await capture(page, { path: output + "/desktop-mixed.png" });
   const mixedObjects = await page.locator("#additions [data-object]").count();
   assert.equal(mixedObjects, 6);
   await go(2);
@@ -898,7 +899,7 @@ async function checkAll(browser, base) {
   await ready(2);
   await page.locator("#zoom-out").click();
   await ready(2);
-  await page.screenshot({ path: output + "/desktop-rotated.png" });
+  await capture(page, { path: output + "/desktop-rotated.png" });
   await go(3);
   await text(85, 164, "Alex Example");
   await page.locator('button[data-tool="tick"]').click();
@@ -915,7 +916,7 @@ async function checkAll(browser, base) {
   await page.locator("#signature").click();
   await page.locator(".stamp-option").first().click();
   await tap(175, 560);
-  await page.screenshot({ path: output + "/desktop-scan.png" });
+  await capture(page, { path: output + "/desktop-scan.png" });
   await go(0);
   assert.equal(
     await page.locator('[data-field="full_name"]').inputValue(),
@@ -989,7 +990,7 @@ async function checkAll(browser, base) {
     await page.locator("#zoom-out").click();
     await ready(1);
   }
-  await page.screenshot({ path: output + "/editor-overview.png" });
+  await capture(page, { path: output + "/editor-overview.png" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   // Print must receive an independently generated *completed* PDF with identical document bytes.
   await page.locator("#print").click();
@@ -1052,7 +1053,7 @@ async function checkAll(browser, base) {
     await page.locator('[data-field="case_note"]').inputValue(),
     expected.case_note,
   );
-  await page.screenshot({ path: output + "/reopened-mixed.png" });
+  await capture(page, { path: output + "/reopened-mixed.png" });
   // Failure recovery with unrelated unsaved work.
   await page.locator('[data-field="case_note"]').fill("Unsaved work retained");
   await page
@@ -1195,7 +1196,7 @@ async function checkAll(browser, base) {
   };
   for (const [key, value] of Object.entries(properties))
     await page.locator("#property-" + key).fill(value);
-  await page.screenshot({ path: output + "/properties-desktop-dark.png" });
+  await capture(page, { path: output + "/properties-desktop-dark.png" });
   await page.locator('#properties-dialog button[type="submit"]').click();
   assert(
     (await page.locator("#document-state").textContent()).includes(
@@ -1326,12 +1327,12 @@ async function checkAll(browser, base) {
   await phone
     .locator(".sample-preview .sample-press")
     .evaluate((img) => img.decode());
-  await phone.screenshot({
+  await capture(phone, {
     path: output + "/welcome-phone-dark.png",
     fullPage: true,
   });
   await phone.locator("#theme").tap();
-  await phone.screenshot({
+  await capture(phone, {
     path: output + "/welcome-phone-light.png",
     fullPage: true,
   });
@@ -1414,10 +1415,10 @@ async function checkAll(browser, base) {
   await phone.tap("#surface", { position: { x: 90, y: 230 } });
   await phone.locator("#more-actions").tap();
   await phone.locator("#theme").tap();
-  await phone.screenshot({ path: output + "/phone-light.png" });
+  await capture(phone, { path: output + "/phone-light.png" });
   await phone.locator("#more-actions").tap();
   await phone.locator("#theme").tap();
-  await phone.screenshot({ path: output + "/phone-dark.png" });
+  await capture(phone, { path: output + "/phone-dark.png" });
   assert.equal(
     await phone.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
@@ -1448,7 +1449,7 @@ async function checkAll(browser, base) {
       .evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
   );
   await phone.locator("#property-author").fill("Fictional Phone Editor");
-  await phone.screenshot({ path: output + "/properties-phone-light.png" });
+  await capture(phone, { path: output + "/properties-phone-light.png" });
   await phone.locator('#properties-dialog button[type="submit"]').tap();
   const phonePropertiesDownload = phone.waitForEvent("download");
   await phone.locator("#save").tap();
@@ -1533,7 +1534,7 @@ try {
         page: document.querySelector("#page").outerHTML.slice(0, 400),
         selection: document.querySelector("#page-number").value,
       })));
-      await withTimeout(() => activePage.screenshot({ path: output + "/failure.png" }));
+      await withTimeout(() => capture(activePage, { path: output + "/failure.png" }));
     } catch (diagnosticError) {
       receipt.diagnostics_unavailable =
         diagnosticError?.message || String(diagnosticError);

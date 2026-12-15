@@ -1,3 +1,4 @@
+import { capture } from "./lib/capture.mjs";
 import { createRequire } from "node:module";
 import { writeFileSync, mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -149,7 +150,7 @@ try {
     callout.y + callout.height <= stampY + 8,
     "The signature preview must not be hidden under the finger",
   );
-  await p.screenshot({ path: output + "/signature-touch-callout.png" });
+  await capture(p, { path: output + "/signature-touch-callout.png" });
   await touch("touchEnd", []);
   await p.waitForFunction(
     () => document.querySelectorAll('#additions [data-kind="image"]').length === 1,

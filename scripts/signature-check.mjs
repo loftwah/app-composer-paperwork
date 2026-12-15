@@ -1,3 +1,4 @@
+import { capture } from "./lib/capture.mjs";
 // Focused signature interaction regression. Uses the fictional owner fixture.
 // Run after `pnpm build`; `PAPERWORK_ORIGIN` selects a deployed build instead.
 import { createServer } from "node:http";
@@ -347,7 +348,7 @@ async function singleUseJourney(page) {
   await page.locator("#additions .handle").waitFor();
   assert.equal(await images.count(), 1, "A successful drop adds the signature once");
   assert.equal(await page.locator("#signature-list li").count(), 0);
-  await page.screenshot({ path: output + "/desktop-dropped-pdf-selected.png" });
+  await capture(page, { path: output + "/desktop-dropped-pdf-selected.png" });
   await page.locator("#undo").click();
   assert.equal(await images.count(), 0, "Undo removes the dropped signature");
   await page.locator("#redo").click();
@@ -389,7 +390,7 @@ async function desktopJourney() {
   await page.waitForTimeout(250);
   assert.equal(fileChooserOpened, false, "Opening the picker is not a file chooser");
   await assertStationary(page, baseline, "desktop: open empty picker");
-  await page.screenshot({ path: output + "/desktop-1-empty-picker.png" });
+  await capture(page, { path: output + "/desktop-1-empty-picker.png" });
   await page.locator("#reuse-signature").check();
 
   // 2. Import the first fictional transparent signature.
@@ -455,7 +456,7 @@ async function desktopJourney() {
   assert(preview.painted > 0, "The preview is not blank");
   assert.match(preview.alt, /signature/i);
   assert(Math.abs(preview.width / preview.height - 3.3693) < 0.03);
-  await page.screenshot({ path: output + "/desktop-2-preview.png" });
+  await capture(page, { path: output + "/desktop-2-preview.png" });
 
   // 4. Small stamp: preview and placement use the same bounds.
   await page.locator('[data-stamp-scale="0.7"]').click();
@@ -469,7 +470,7 @@ async function desktopJourney() {
   assert(last.w <= 70, "Small stamps start with a compact footprint");
   await page.mouse.move(point.x + 2, point.y + 2);
   await page.waitForTimeout(80);
-  await page.screenshot({ path: output + "/desktop-3-placement-ghost.png" });
+  await capture(page, { path: output + "/desktop-3-placement-ghost.png" });
   await page.waitForTimeout(300);
   assertSameBounds(await imageBounds(page), last, "desktop small stamp after settle");
 
@@ -665,7 +666,7 @@ async function desktopJourney() {
     countBeforeDelete - 1,
     "Delete removes the selected stamp",
   );
-  await page.screenshot({ path: output + "/desktop-4-selected-stamp.png" });
+  await capture(page, { path: output + "/desktop-4-selected-stamp.png" });
 
   // 11. Removing from the picker never removes placed copies.
   const placedBeforeRemove = await page.locator('#additions [data-kind="image"]').count();
@@ -782,7 +783,7 @@ async function desktopJourney() {
   );
   await reopened.locator("#page-number").selectOption({ value: "1" });
   await ready(reopened, 1);
-  await reopened.screenshot({ path: output + "/desktop-5-reopened-export.png" });
+  await capture(reopened, { path: output + "/desktop-5-reopened-export.png" });
   assert.equal(
     await reopened.locator('#additions [data-kind="image"]').count(),
     0,
@@ -815,7 +816,7 @@ async function phoneJourney() {
     picker.y + picker.height <= pageBar.y + 0.5,
     "The phone picker sits above the page controls",
   );
-  await page.screenshot({ path: output + "/phone-1-picker.png" });
+  await capture(page, { path: output + "/phone-1-picker.png" });
   await page.locator("#reuse-signature").check();
   await page.locator("#signature-file").setInputFiles(firstSignature);
   await page.waitForFunction(
@@ -849,7 +850,7 @@ async function phoneJourney() {
   );
   const touchGhost = await ghostBounds(page);
   assert(touchGhost, "Touch drag shows the exact placement footprint");
-  await page.screenshot({ path: output + "/phone-2-touch-drag.png" });
+  await capture(page, { path: output + "/phone-2-touch-drag.png" });
   await touch("touchEnd", []);
   await page.waitForFunction(
     () => document.querySelectorAll('#additions [data-kind="image"]').length === 1,
@@ -860,7 +861,7 @@ async function phoneJourney() {
     false,
     "The touch preview disappears after release",
   );
-  await page.screenshot({ path: output + "/phone-3-touch-stamped.png" });
+  await capture(page, { path: output + "/phone-3-touch-stamped.png" });
 
   // Repeating never reopens the picker.
   const repeat = await pagePoint(page, 0.76, 0.42);
@@ -904,7 +905,7 @@ async function phoneJourney() {
   await page.waitForFunction(
     () => document.querySelectorAll('#additions [data-kind="image"]').length === 1,
   );
-  await page.screenshot({ path: output + "/phone-4-second-page-zoom.png" });
+  await capture(page, { path: output + "/phone-4-second-page-zoom.png" });
   await go(page, 0);
   baseline = await boxes(page);
   await page.locator("#signature").tap();

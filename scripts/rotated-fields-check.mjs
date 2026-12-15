@@ -1,3 +1,4 @@
+import { capture } from "./lib/capture.mjs";
 import { PDFDocument, degrees } from "pdf-lib";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -110,7 +111,7 @@ try {
     );
     const pageBox = await page.locator("#page").boundingBox(),
       scale = pageBox.width / viewport.width;
-    await page.screenshot({ path: `${output}/page-${angle}.png` });
+    await capture(page, { path: `${output}/page-${angle}.png` });
     for (const field of source.getForm().getFields())
       for (const [index, widget] of field.acroField.getWidgets().entries()) {
         if (field.getName() === "case_note") continue;

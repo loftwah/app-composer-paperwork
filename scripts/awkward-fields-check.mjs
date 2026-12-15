@@ -1,3 +1,4 @@
+import { capture } from "./lib/capture.mjs";
 // Awkward-widget interoperability check for the synthetic #264 fixture.
 // Run after `pnpm build`: node scripts/awkward-fields-check.mjs
 // It never sends the document anywhere; the browser is local and the fixture is fictional.
@@ -150,9 +151,9 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("dialog", (dialog) => dialog.dismiss());
   await page.goto(base);
-  await page.screenshot({ path: output + "/welcome-desktop.png" });
+  await capture(page, { path: output + "/welcome-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: output + "/welcome-phone.png" });
+  await capture(page, { path: output + "/welcome-phone.png" });
   await page.setViewportSize({ width: 1440, height: 1000 });
   const settled = (name) =>
     page.waitForFunction(
@@ -198,7 +199,7 @@ try {
   await page
     .locator('[data-field="tight_list"]')
     .selectOption(["Flowers", "Vegetables"]);
-  await page.screenshot({ path: output + "/awkward-edited.png" });
+  await capture(page, { path: output + "/awkward-edited.png" });
   const download = page.waitForEvent("download");
   await page.locator("#save").click();
   const saved = await download;
