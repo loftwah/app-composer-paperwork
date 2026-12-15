@@ -860,3 +860,24 @@ test("synthetic awkward widgets export without losing print flags, custom art or
     await doc.pdf.loadingTask.destroy();
   }
 });
+
+test("the worked garden example keeps live fields beside a printed tick and demo signature", async () => {
+  const sample = await PDFDocument.load(readFileSync("public/examples/garden-completed.pdf"));
+  const form = sample.getForm();
+  assert.equal(sample.getPageCount(), 2);
+  assert.equal(form.getTextField("notes").getText(), "Water the seedlings.");
+  assert.equal(form.getCheckBox("updates").isChecked(), true);
+  // The two ink strokes are page content at the printed hat box.
+  const streams = sample.getPage(0).node.Contents();
+  const mark = sample.context.lookup(streams.get(streams.size() - 1));
+  const operators = Buffer.from(decodePDFRawStream(mark).decode()).toString();
+  assert.match(operators, /1 0 0 1 39\.5 172\.5 cm/);
+  assert.equal(operators.match(/^S$/gm)?.length, 2);
+  assert.ok(sample.getPage(1).node.Resources().lookup(PDFName.of("XObject")).entries().length);
+  form.getCheckBox("updates").uncheck();
+  form.getTextField("notes").setText("Plant mint in pots.");
+  const reopened = await PDFDocument.load(await sample.save());
+  assert.equal(reopened.getForm().getCheckBox("updates").isChecked(), false);
+  assert.equal(reopened.getForm().getTextField("notes").getText(), "Plant mint in pots.");
+  assert.equal(reopened.getForm().getFields().length, form.getFields().length);
+});

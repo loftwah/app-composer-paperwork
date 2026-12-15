@@ -105,6 +105,10 @@ const paths = [
   "/paperwork.json",
   "/app.manifest.json",
   "/examples/garden-form.pdf",
+  "/examples/garden-completed.pdf",
+  "/artwork/garden-boxes.png",
+  "/artwork/garden-stamp.png",
+  "/help.css",
 ];
 
 let target = null;

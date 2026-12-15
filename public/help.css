@@ -36,6 +36,45 @@ a:focus-visible {
 p {
   color: #c6c8cf;
 }
+#garden {
+  scroll-margin-top: 1rem;
+  border-block: 1px solid #858391;
+  margin-block: 2rem;
+  padding-bottom: 1.4rem;
+}
+#garden h2 { margin-top: 1.25rem; }
+#garden figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  margin: 1.5rem 0;
+  gap: 1.4rem;
+}
+#garden img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+}
+#garden strong {
+  display: block;
+  font-size: 1.125rem;
+  margin-bottom: .3rem;
+}
+#garden figcaption { line-height: 1.5; }
+#garden figcaption a { display: inline; text-decoration: underline; }
+#garden nav { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+#garden nav a { font-weight: 700; }
+#garden nav a:first-child {
+  background: #ff9b64;
+  color: #18191c;
+  border-radius: 8px;
+  padding-inline: .85rem;
+}
+@media (max-width: 42rem) {
+  #garden figure { grid-template-columns: 1fr; gap: .8rem; }
+  #garden img { max-width: 24rem; }
+}
 .studio-study {
   margin: 1.5rem 0 2rem;
 }

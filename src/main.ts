@@ -453,6 +453,7 @@ $<HTMLInputElement>("pdf-file").onchange = async (event) => {
   input.value = "";
 };
 const samples = {
+  completed: { path: "/examples/garden-completed.pdf", name: "Garden example.pdf" },
   garden: { path: "/examples/garden-form.pdf", name: "Garden form.pdf" },
   lab: { path: "/examples/paperwork-lab.pdf", name: "Paperwork Lab.pdf" },
   workshop: { path: "/examples/moss-workshop-ballot.pdf", name: "Moss workshop ballot.pdf" },
@@ -2682,7 +2683,7 @@ async function boot() {
   const params = new URLSearchParams(location.search);
   if (params.get("preview") === "settings") enableSettingsPreview();
   const sample = params.get("sample");
-  if (sample === "garden" || sample === "lab" || sample === "workshop")
+  if (sample === "garden" || sample === "completed" || sample === "lab" || sample === "workshop")
     void loadSample(sample);
 }
 void boot();
