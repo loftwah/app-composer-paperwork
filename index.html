@@ -320,6 +320,7 @@
                 <p id="selection-hint" class="selection-hint" hidden></p>
               </div>
               <div class="context-options">
+                <button id="fill-form" aria-haspopup="dialog" title="Edit this page’s fields at a larger size" hidden>Fill form</button>
                 <button id="review" aria-haspopup="dialog" title="Review form fields and marks across all pages" hidden>Review</button>
                 <button id="next-blank" title="Find empty text and choice fields across all pages, including optional ones. Checkboxes are skipped." hidden>Next blank</button>
                 <button id="clear-field-inline" hidden>Clear field</button
@@ -613,6 +614,14 @@
       accept="application/pdf,.pdf"
       hidden
     /><input id="signature-file" type="file" accept="image/png,.png" hidden />
+    <dialog id="fill-dialog" aria-labelledby="fill-title">
+      <h2 tabindex="-1" autofocus id="fill-title"></h2>
+      <form method="dialog" id="fill-list" autocomplete="off" novalidate></form>
+      <div class="dialog-actions">
+        <button id="fill-cancel">Cancel</button>
+        <button id="fill-apply" class="primary">Apply to page</button>
+      </div>
+    </dialog>
     <dialog id="review-dialog" aria-labelledby="review-title">
       <header>
         <h2 id="review-title">Review PDF</h2>

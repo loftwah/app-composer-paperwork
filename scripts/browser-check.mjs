@@ -1528,6 +1528,82 @@ async function checkAll(browser, base) {
     await review.close();
   }
 }
+async function checkFillForm(browser, base, width) {
+  const mobile = width < 500;
+  const page = await browser.newPage({
+    viewport: {width, height: 844}, isMobile: mobile, hasTouch: mobile,
+  });
+  page.setDefaultTimeout(6000);
+  const act = async locator => mobile ? locator.tap() : locator.click();
+  const modal = page.locator("#fill-dialog");
+  const email = modal.getByLabel(/contact email/i);
+  const inline = page.locator("[data-field=contact_email]");
+  const leaks = [];
+  page.on("request", r => {
+    if (r.method() !== "GET" || r.url().includes("riverwatch")) leaks.push(r.method());
+  });
+  try {
+    await page.goto(base);
+    await page.locator("#pdf-file").setInputFiles(file);
+    await act(page.locator("#next-blank"));
+    const zoom = await page.locator("#zoom-label").innerText();
+    const buttons = await page.locator(".context-options button:visible").evaluateAll(
+      nodes=>nodes.map(el=>el.getBoundingClientRect().toJSON()),
+    );
+    assert(buttons.every(box=>box.right<=width+1 && box.height>=44 && box.y===buttons[0].y));
+    await act(page.locator("#fill-form"));
+    assert.equal(await modal.locator("input,textarea,select").count(),11);
+    assert.equal(await modal.getByLabel(/read.only/i).count(),0);
+    assert(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert(await email.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16));
+    assert(await modal.locator("label").evaluateAll(rows=>rows.every(el=>el.offsetHeight>=44)));
+    await email.fill("cancel@example.invalid");
+    await page.keyboard.press("Escape");
+    assert.equal(await inline.inputValue(),"");
+    assert.equal(await modal.locator("input").count(),0);
+    await act(page.locator("#fill-form"));
+    await email.fill("riverwatch@example.invalid");
+    await modal.locator("textarea").fill("A fictional trip.\nA second line.");
+    await capture(page,{path:output+"/fill-"+width+".png"});
+    await act(modal.locator("label.fill-choice").first());
+    await act(modal.locator('input[value="InPerson"]'));
+    await modal.locator("select").first().selectOption("Evening");
+    await modal.locator("select").last().selectOption("Follow-up");
+    await modal.locator("select").last().scrollIntoViewIfNeeded();
+    await capture(page,{path:output+"/fill-choices-"+width+".png"});
+    assert.equal(await inline.inputValue(),"");
+    await act(page.locator("#fill-apply"));
+    assert.equal(await inline.inputValue(),"riverwatch@example.invalid");
+    assert.equal(await page.locator("#zoom-label").innerText(),zoom);
+    await act(page.locator("#undo:visible, #undo-mobile:visible"));
+    assert.equal(await inline.inputValue(),"");
+    assert.equal(await page.locator("[data-field=subscribe]").isChecked(),false);
+    await act(page.locator("#redo:visible, #redo-mobile:visible"));
+    const [download] = await Promise.all([page.waitForEvent("download"),act(page.locator("#save"))]);
+    const bytes = readFileSync(await download.path());
+    writeFileSync(output+"/fill-"+width+".pdf",bytes);
+    const form = (await PDFDocument.load(bytes)).getForm();
+    assert.equal(form.getTextField("contact_email").getText(),"riverwatch@example.invalid");
+    assert.equal(form.getTextField("immutable_id").getText(),"SYNTH-LOCK-001");
+    assert.match(form.getTextField("comments").getText(),/A second line/);
+    assert(form.getCheckBox("subscribe").isChecked());
+    assert.equal(form.getRadioGroup("contact_method").getSelected(),"InPerson");
+    assert.deepEqual(form.getDropdown("delivery_window").getSelected(),["Evening"]);
+    assert.deepEqual(form.getDropdown("document_type").getSelected(),["Follow-up"]);
+    await page.locator("#pdf-file").setInputFiles({
+      name:"fictional-form.pdf", mimeType:"application/pdf", buffer:bytes,
+    });
+    await page.waitForFunction(()=>document.querySelector("#filename").textContent==="fictional-form.pdf");
+    await act(page.locator("#fill-form"));
+    assert.equal(await email.inputValue(),"riverwatch@example.invalid");
+    assert.equal(await modal.locator('input[value="InPerson"]').isChecked(),true);
+    await act(page.locator("#fill-cancel"));
+    assert.deepEqual(leaks,[]);
+    receipt.checks["large_form_"+width]="pass";
+  } finally {
+    await page.close();
+  }
+}
 try {
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -1558,6 +1634,11 @@ try {
     viewport: { width: 1440, height: 900 },
   });
   const replacementPhone = await launchBrowser(webkit, launchOptions);
+  if (process.env.PAPERWORK_REPLACEMENT_ONLY !== "1") {
+    await checkFillForm(browser, base, 1440);
+    await checkFillForm(replacementPhone, base, 390);
+    await checkFillForm(browser, base, 320);
+  }
   await checkReplacementRecovery(replacementPhone, base, "phone", {
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,

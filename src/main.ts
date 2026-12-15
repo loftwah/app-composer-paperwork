@@ -1,3 +1,4 @@
+import { fillForm } from "./fill-form.ts";
 import { signaturePad } from "./signature-pad.ts";
 import { blankFields, openingHint, reviewFields } from "./blank-fields.ts";
 import { validateConfiguration } from "./config.ts";
@@ -693,6 +694,11 @@ function updateBlankFields() {
   const queue = doc && tool === "select" && !selected
     ? blankFields(doc.widgets, state.values, pageIndex, focusedField)
     : undefined;
+  const fill = button("fill-form");
+  fill.hidden = !doc || !queue || !doc.widgets[pageIndex]?.some(
+    field => !field.readOnly && Object.hasOwn(state.values, field.fieldName),
+  );
+  fill.disabled = busy;
   const review = button("review");
   review.hidden = !doc || !queue || (!state.additions.length &&
     !doc.widgets.some(page => page.some(field => field.fieldName && !field.readOnly && Object.hasOwn(state.values, field.fieldName))));
@@ -2422,6 +2428,38 @@ function reviewLabel(label: string | undefined, name: string) {
   const words = readableFieldName(name) || "Form field";
   return words[0].toUpperCase() + words.slice(1);
 }
+const fillDialog = $<HTMLDialogElement>("fill-dialog");
+const fillList = $<HTMLFormElement>("fill-list");
+fillList.onsubmit = event => event.preventDefault();
+let pendingFields: ReturnType<typeof fillForm> | undefined;
+function closeFill() {
+  pendingFields = undefined;
+  fillList.replaceChildren();
+  fillDialog.close();
+}
+button("fill-form").onclick = () => {
+  if (!doc || busy || $("page").inert) return;
+  settleField();
+  $("fill-title").textContent = "Fill form · Page " + (pageIndex + 1);
+  pendingFields = fillForm($("fields"), fillList, state.values);
+  fillDialog.showModal();
+  fillList.scrollTop = 0;
+};
+button("fill-cancel").onclick = closeFill;
+fillDialog.oncancel = closeFill;
+button("fill-apply").onclick = () => {
+  if (pendingFields?.size) {
+    remember();
+    for (const [name, value] of pendingFields) state.values[name] = value;
+    focusedField = "";
+    button("clear-field").hidden = button("clear-field-inline").hidden = true;
+    dirty = hasUnexportedEdits();
+    renderFields();
+    syncChrome();
+    status("Page updated. Save PDF to download your changes.");
+  }
+  closeFill();
+};
 const reviewDialog = $<HTMLDialogElement>("review-dialog");
 const reviewList = $("review-list");
 const reviewSearch = $<HTMLInputElement>("review-search");
@@ -2670,13 +2708,13 @@ materialButton.onclick = () => {
   }
 };
 window.onbeforeunload = (event) => {
-  if (dirty) {
+  if (dirty || pendingFields?.size) {
     event.preventDefault();
     event.returnValue = "";
   }
 };
 window.addEventListener("keydown", (event) => {
-  if (propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
+  if (fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())
@@ -2762,7 +2800,7 @@ let dragDepth = 0;
 window.addEventListener("dragenter", (e) => {
   if (e.dataTransfer?.types.includes("Files")) {
     e.preventDefault();
-    if (reviewDialog.open || propertiesDialog.open || replaceDialog.open || busy) return;
+    if (fillDialog.open || reviewDialog.open || propertiesDialog.open || replaceDialog.open || busy) return;
     dragDepth++;
     const pdf = Array.from(e.dataTransfer.items).some(
       (item) =>
@@ -2784,7 +2822,7 @@ window.addEventListener("drop", (e) => {
   dragDepth = 0;
   delete document.body.dataset.dropHint;
   const file = e.dataTransfer?.files[0];
-  if (!file || busy || replaceDialog.open || drawingDialog.open) return;
+  if (!file || busy || fillDialog.open || replaceDialog.open || drawingDialog.open) return;
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   const stamp = isPdf && tool === "image" ? chosenSignature() : undefined;
   requestOpen(() => {
