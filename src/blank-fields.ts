@@ -81,3 +81,10 @@ export function reviewFields(pages: Widget[][], values: Snapshot["values"]) {
     }),
   );
 }
+
+export function openingHint(pageCount: number, fields: number) {
+  const pages = pageCount === 1 ? "1 page" : `${pageCount} pages`;
+  if (!fields)
+    return `${pages} ready. No editable fields. Choose Text to type on the page.`;
+  return `${pages} ready. ${fields} editable ${fields === 1 ? "field" : "fields"}. Select a field to fill it in.`;
+}

@@ -112,3 +112,11 @@ test("review groups shared fields once, distinguishes required checkboxes and ke
   );
   assert.equal(done[0].status, "Checked");
 });
+
+import { openingHint } from "../src/blank-fields.ts";
+
+test("flat pages explain the Text tool and forms count editable fields", () => {
+  assert.match(openingHint(1, 0), /^1 page ready\. No editable fields\. Choose Text/);
+  assert.match(openingHint(1, 1), /1 editable field\./);
+  assert.match(openingHint(2, 3), /^2 pages ready\. 3 editable fields\./);
+});

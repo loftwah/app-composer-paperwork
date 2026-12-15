@@ -1,5 +1,5 @@
 import { signaturePad } from "./signature-pad.ts";
-import { blankFields, reviewFields } from "./blank-fields.ts";
+import { blankFields, openingHint, reviewFields } from "./blank-fields.ts";
 import { validateConfiguration } from "./config.ts";
 import { exportDocument } from "./export.ts";
 import { lines } from "./text.ts";
@@ -622,7 +622,7 @@ async function load(bytes: Uint8Array, name: string, stamp?: SignatureStamp) {
     } else {
       status(
         next.note ||
-          `${next.viewports.length} pages ready. Fill a field or choose a tool.`,
+          openingHint(next.viewports.length, reviewFields(next.widgets, state.values).length),
       );
     }
   } catch (e) {
