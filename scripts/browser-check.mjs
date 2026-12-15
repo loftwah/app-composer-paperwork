@@ -488,6 +488,10 @@ async function checkAll(browser, base) {
 
   // Tick preview uses the exact committed geometry.
   await page.locator('button[data-tool="tick"]').click();
+  const onField = await coords(140, 185);
+  await page.mouse.click(onField.x, onField.y);
+  assert.match(await page.locator("#status").innerText(), /form field may cover/);
+  await page.locator("#undo").click();
   const tickPoint = await coords(430, 390);
   await page.mouse.move(tickPoint.x, tickPoint.y);
   const previewTick = await page

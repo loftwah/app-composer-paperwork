@@ -876,6 +876,24 @@ function itemBounds(item: Addition): Rect {
     (text, size) => (doc ? doc.font.widthOfTextAtSize(text, size) : text.length * size * 0.5),
   );
 }
+// PDF readers paint form widgets above page content. Keep placement editable
+// and warn on a possible overlap instead of moving the mark or flattening fields.
+const overlapMessage =
+  "A form field may cover this mark in the saved PDF. Use Select to move the mark or fill the field.";
+function checkFieldOverlap(item?: Addition) {
+  const message = $("status");
+  if (!doc || !item || item.kind === "ink" || message.dataset.tone === "error") return;
+  const box = itemBounds(item);
+  const viewport = doc.viewports[item.page];
+  const overlaps = doc.widgets[item.page].some(({ rect }) => {
+    const [x, y] = viewport.convertToViewportPoint(rect[0], rect[1]);
+    const [right, bottom] = viewport.convertToViewportPoint(rect[2], rect[3]);
+    return box.x < Math.max(x, right) && box.x + box.w > Math.min(x, right) &&
+      box.y < Math.max(y, bottom) && box.y + box.h > Math.min(y, bottom);
+  });
+  if (overlaps) status(overlapMessage);
+  else if (message.textContent === overlapMessage) message.dataset.visible = "false";
+}
 function textHeight(item: Addition): number {
   return doc
     ? Math.max(
@@ -1136,6 +1154,7 @@ function commitSignature(
   selected = item.id;
   showSelection();
   drawAdditions();
+  checkFieldOverlap(item);
 }
 function focusAddition(item: Addition) {
   document
@@ -1202,6 +1221,7 @@ function place(point: Point, circle?: Rect) {
   selected = "";
   showSelection();
   drawAdditions();
+  checkFieldOverlap(item);
 }
 let textStart: Snapshot | undefined,
   textDraft: { before: Snapshot; id: string } | undefined;
@@ -1244,6 +1264,7 @@ function finishText() {
   selected = "";
   showSelection();
   drawAdditions();
+  if (item?.kind === "text") checkFieldOverlap(item);
 }
 $<HTMLTextAreaElement>("text-content").onfocus = () => {
   if (!textDraft && !textStart) textStart = clone(state);
@@ -1775,8 +1796,10 @@ function endGesture(event: PointerEvent, cancelled = false) {
     bounds(completed.item);
     remember(completed.before);
     state.additions.push(completed.item);
-  } else if (JSON.stringify(completed.before) !== JSON.stringify(state))
+  } else if (JSON.stringify(completed.before) !== JSON.stringify(state)) {
     remember(completed.before);
+    checkFieldOverlap(state.additions.find(a => a.id === selected));
+  }
   drawAdditions();
 }
 $("page").onpointerup = (e) => endGesture(e);
@@ -1894,6 +1917,7 @@ function objectKey(event: KeyboardEvent, item: Addition) {
   }
   showSelection();
   drawAdditions();
+  checkFieldOverlap(item);
   document
     .querySelector<SVGGElement>(`[data-object="${CSS.escape(item.id)}"]`)
     ?.focus();
@@ -2339,6 +2363,7 @@ button("fit").onclick = () => {
   void renderPage();
 };
 function revokeOutput() {
+  if ($("status").textContent === overlapMessage) $("status").dataset.visible = "false";
   if (outputUrl) {
     URL.revokeObjectURL(outputUrl);
     outputUrl = "";
