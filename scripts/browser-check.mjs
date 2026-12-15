@@ -491,6 +491,12 @@ async function checkAll(browser, base) {
   const onField = await coords(140, 185);
   await page.mouse.click(onField.x, onField.y);
   assert.match(await page.locator("#status").innerText(), /form field may cover/);
+  await page.keyboard.press("Escape");
+  await page.locator("#review").click();
+  await page.locator("#review-list button").filter({ hasText: "Overlaps" }).click();
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.kind), "tick");
+  receipt.checks.review_recovers_covered_tick = "pass";
+  await page.locator('button[data-tool="tick"]').click();
   await page.locator("#undo").click();
   const tickPoint = await coords(430, 390);
   await page.mouse.move(tickPoint.x, tickPoint.y);
@@ -599,6 +605,13 @@ async function checkAll(browser, base) {
   await page.waitForFunction(() => document.activeElement.dataset.field === "case_note");
   assert.equal(await page.locator("#zoom-label").textContent(), manualZoom);
   receipt.checks.find_blank_across_pages_and_clear_dropdown = "pass";
+  await go(0);
+  await page.locator("#review").click();
+  await page.locator("#review-list button").filter({ hasText: /Native field on same page as drawings/i }).first().click();
+  await ready(1);
+  await page.waitForFunction(() => document.activeElement.dataset.field === "case_note");
+  assert.equal(await page.locator("#zoom-label").textContent(), manualZoom);
+  receipt.checks.review_jumps_across_pages = "pass";
   await go(2);
   assert.equal(
     await page.locator("#zoom-label").textContent(),

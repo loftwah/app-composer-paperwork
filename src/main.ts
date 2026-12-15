@@ -1,4 +1,4 @@
-import { blankFields } from "./blank-fields.ts";
+import { blankFields, reviewFields } from "./blank-fields.ts";
 import { validateConfiguration } from "./config.ts";
 import { exportDocument } from "./export.ts";
 import { lines } from "./text.ts";
@@ -413,6 +413,7 @@ $("properties-form").onsubmit = (event) => {
 };
 const replaceDialog = $<HTMLDialogElement>("replace-dialog");
 function requestOpen(action: () => void) {
+  if (reviewDialog.open) return;
   if (propertiesDialog.open) {
     $("properties-feedback").textContent =
       "Apply or cancel document properties before opening another PDF.";
@@ -685,6 +686,10 @@ function updateBlankFields() {
   const queue = doc && tool === "select" && !selected
     ? blankFields(doc.widgets, state.values, pageIndex, focusedField)
     : undefined;
+  const review = button("review");
+  review.hidden = !doc || !queue || (!state.additions.length &&
+    !doc.widgets.some(page => page.some(field => field.fieldName && !field.readOnly && Object.hasOwn(state.values, field.fieldName))));
+  review.disabled = busy;
   control.hidden = !queue?.available;
   if (queue) {
     const label = `Next blank (${queue.count})`;
@@ -884,16 +889,19 @@ const overlapMessage =
 function checkFieldOverlap(item?: Addition) {
   const message = $("status");
   if (!doc || !item || item.kind === "ink" || message.dataset.tone === "error") return;
+  if (coveredField(item)) status(overlapMessage);
+  else if (message.textContent === overlapMessage) message.dataset.visible = "false";
+}
+function coveredField(item: Addition) {
+  if (!doc || item.kind === "ink") return;
   const box = itemBounds(item);
   const viewport = doc.viewports[item.page];
-  const overlaps = doc.widgets[item.page].some(({ rect }) => {
+  return doc.widgets[item.page].find(({ rect }) => {
     const [x, y] = viewport.convertToViewportPoint(rect[0], rect[1]);
     const [right, bottom] = viewport.convertToViewportPoint(rect[2], rect[3]);
     return box.x < Math.max(x, right) && box.x + box.w > Math.min(x, right) &&
       box.y < Math.max(y, bottom) && box.y + box.h > Math.min(y, bottom);
   });
-  if (overlaps) status(overlapMessage);
-  else if (message.textContent === overlapMessage) message.dataset.visible = "false";
 }
 function textHeight(item: Addition): number {
   return doc
@@ -2332,16 +2340,91 @@ async function changePage(index: number) {
 button("next-blank").onclick = async () => {
   if (!doc || busy || $("page").inert) return;
   const { next } = blankFields(doc.widgets, state.values, pageIndex, focusedField);
-  if (!next) return;
+  if (next) void jumpTo(next);
+};
+async function jumpTo(next: { page: number; name: string } | Addition) {
+  if (!doc || busy || $("page").inert) return;
   if (next.page !== pageIndex) {
     const expected = renderGeneration + 1;
     await changePage(next.page);
     if (expected !== renderGeneration || $("page").inert || tool !== "select") return;
   }
-  const input = Array.from($("fields").querySelectorAll<HTMLElement>("[data-field]:enabled"))
-    .find(el => el.dataset.field === next.name);
+  if ("kind" in next) {
+    if (!state.additions.includes(next)) return;
+    selected = next.id;
+    showSelection();
+    drawAdditions();
+    focusAddition(next);
+    document.querySelector(`[data-object="${next.id}"]`)?.scrollIntoView({ block: "center", inline: "nearest" });
+    checkFieldOverlap(next);
+    return;
+  }
+  const peers = Array.from($("fields").querySelectorAll<HTMLInputElement>("[data-field]:enabled"))
+    .filter(el => el.dataset.field === next.name);
+  const input = peers.find(el => el.checked) ?? peers[0];
   input?.focus({ preventScroll: true });
   input?.scrollIntoView({ block: "center", inline: "nearest" });
+}
+function reviewLabel(label: string | undefined, name: string) {
+  if (label?.trim()) return label.trim();
+  const words = readableFieldName(name) || "Form field";
+  return words[0].toUpperCase() + words.slice(1);
+}
+const reviewDialog = $<HTMLDialogElement>("review-dialog");
+const reviewList = $("review-list");
+function closeReview() {
+  reviewDialog.close();
+  reviewList.replaceChildren();
+}
+button("review-close").onclick = closeReview;
+reviewDialog.oncancel = () => reviewList.replaceChildren();
+button("review").onclick = () => {
+  if (!doc || busy || $("page").inert) return;
+  settleField();
+  const fields = reviewFields(doc.widgets, state.values);
+  const missing = fields.filter(field => field.missing);
+  const marks = state.additions.map((item, index) => ({ item, index, field: coveredField(item) }));
+  const warnings = marks.filter(mark => mark.field);
+  reviewList.replaceChildren();
+  $("review-summary").textContent = [
+    missing.length ? `${missing.length} required ${missing.length === 1 ? "field needs" : "fields need"} an answer.` : "",
+    warnings.length ? "A form field may cover a mark in the saved PDF." : "",
+    "Choose a field or mark to go to it.",
+  ].filter(Boolean).join(" ");
+  function row(name: string, detail: string, target: Parameters<typeof jumpTo>[0]) {
+    const control = document.createElement("button");
+    const title = document.createElement("span");
+    title.textContent = name;
+    const note = document.createElement("small");
+    note.textContent = `Page ${target.page + 1} · ${detail}`;
+    control.append(title, note);
+    control.onclick = () => {
+      closeReview();
+      void jumpTo(target);
+    };
+    reviewList.append(control);
+  }
+  function heading(label: string) {
+    const title = document.createElement("h3");
+    title.textContent = label;
+    reviewList.append(title);
+  }
+  for (const attention of [true, false]) {
+    const group = fields.filter(field => field.missing === attention);
+    const additions = marks.filter(mark => !!mark.field === attention);
+    if (attention && (group.length || additions.length)) heading("Check before saving");
+    if (!attention && group.length) heading("Fields");
+    for (const field of group)
+      row(reviewLabel(field.label, field.name),
+        (field.required ? "Required · " : "") + field.status, field);
+    if (!attention && additions.length) heading("Marks");
+    for (const { item, field, index } of additions) {
+      const name = item.kind === "image" ? "Signature" : item.kind === "ink" && item.opacity !== undefined && item.opacity < 1 ? "Highlight" : item.kind[0].toUpperCase() + item.kind.slice(1);
+      row(marks.length > 1 ? `${index+1}. ${name}` : name, field ? "Overlaps " + reviewLabel(field.alternativeText, field.fieldName) : "Select mark", item);
+    }
+  }
+  reviewDialog.showModal();
+  reviewList.scrollTop = 0;
 };
 button("previous").onclick = () => changePage(pageIndex - 1);
 button("next").onclick = () => changePage(pageIndex + 1);
@@ -2503,7 +2586,7 @@ window.onbeforeunload = (event) => {
   }
 };
 window.addEventListener("keydown", (event) => {
-  if (propertiesDialog.open) {
+  if (propertiesDialog.open || reviewDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())
@@ -2589,7 +2672,7 @@ let dragDepth = 0;
 window.addEventListener("dragenter", (e) => {
   if (e.dataTransfer?.types.includes("Files")) {
     e.preventDefault();
-    if (propertiesDialog.open || replaceDialog.open || busy) return;
+    if (reviewDialog.open || propertiesDialog.open || replaceDialog.open || busy) return;
     dragDepth++;
     const pdf = Array.from(e.dataTransfer.items).some(
       (item) =>

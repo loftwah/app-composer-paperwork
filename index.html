@@ -312,6 +312,7 @@
                 <p id="selection-hint" class="selection-hint" hidden></p>
               </div>
               <div class="context-options">
+                <button id="review" aria-haspopup="dialog" title="Review form fields and marks across all pages" hidden>Review</button>
                 <button id="next-blank" title="Find empty text and choice fields across all pages, including optional ones. Checkboxes are skipped." hidden>Next blank</button>
                 <button id="clear-field-inline" hidden>Clear field</button
                 ><label id="color-label"
@@ -604,6 +605,14 @@
       accept="application/pdf,.pdf"
       hidden
     /><input id="signature-file" type="file" accept="image/png,.png" hidden />
+    <dialog id="review-dialog" aria-labelledby="review-title">
+      <header>
+        <h2 id="review-title">Review PDF</h2>
+        <button id="review-close" autofocus>Close</button>
+      </header>
+      <p id="review-summary"></p>
+      <div id="review-list"></div>
+    </dialog>
     <dialog id="replace-dialog">
       <h2>Open a different PDF?</h2>
       <p>

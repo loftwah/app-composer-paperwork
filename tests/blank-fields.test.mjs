@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blankFields } from "../src/blank-fields.ts";
+import { blankFields, reviewFields } from "../src/blank-fields.ts";
 
 const pages = [
   [
@@ -61,4 +61,54 @@ test("wrap to the only empty field and leave optional choices untouched", () => 
       .available,
     false,
   );
+});
+
+test("review groups shared fields once, distinguishes required checkboxes and keeps answers private", () => {
+  const form = [
+    [
+      { fieldName: "id", readOnly: true },
+      { fieldName: "permission", checkBox: true, required: true },
+      { fieldName: "update", checkBox: true },
+      { fieldName: "choice", required: true, radioButton: true },
+      { fieldName: "choice", required: true, radioButton: true },
+      { fieldName: "day", required: true },
+    ],
+    [
+      { fieldName: "day" },
+      { fieldName: "name", required: true, alternativeText: " Your name " },
+    ],
+  ];
+  const current = {
+    id: "secret",
+    permission: false,
+    update: false,
+    choice: "",
+    day: ["  "],
+    name: "Private",
+  };
+  const review = reviewFields(form, current);
+  assert.deepEqual(
+    review.map(({ status, missing }) => [status, missing]),
+    [
+      ["Unchecked", true],
+      ["Unchecked", false],
+      ["Blank", true],
+      ["Blank", true],
+      ["Filled", false],
+    ],
+  );
+  assert.equal(review.at(-1).page, 1);
+  assert.equal(review.at(-1).label, "Your name");
+  assert.doesNotMatch(JSON.stringify(review), /secret|Private/);
+  const done = reviewFields(form, {
+    ...current,
+    choice: "yes",
+    permission: true,
+    day: ["Saturday"],
+  });
+  assert.equal(
+    done.some((field) => field.missing),
+    false,
+  );
+  assert.equal(done[0].status, "Checked");
 });
