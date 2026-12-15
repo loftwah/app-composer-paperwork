@@ -11,10 +11,13 @@
     "dev": "vite --host 127.0.0.1 --port 4264",
     "check": "tsc --noEmit && pnpm test",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "build": "vite build && node scripts/identity.mjs",
+    "build": "pnpm build:site && pnpm --dir edge cf build --mode production",
     "deploy": "node scripts/deploy.mjs",
     "release:watchdog": "node scripts/release-watchdog.mjs --repo loftwah/app-composer-paperwork",
-    "samples": "node scripts/sample.mjs"
+    "samples": "node scripts/sample.mjs",
+    "build:site": "vite build && node scripts/identity.mjs",
+    "dev:worker": "pnpm build:site && pnpm --dir edge cf dev -- --port 4265",
+    "generate-types": "pnpm --dir edge cf workers types --no-include-runtime && tsc --ignoreConfig --noEmit --skipLibCheck --strict --module nodenext --target es2024 edge/cloudflare.config.ts edge/wrangler.config.ts edge/.cloudflare/types/index.d.ts"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438",
@@ -26,6 +29,7 @@
     "typescript": "7.0.2",
     "wrangler": "4.164.0",
     "playwright": "1.65.1",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "cf": "1.1.0"
   }
 }

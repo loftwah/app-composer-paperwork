@@ -4,3 +4,4 @@ output/
 .wrangler/
 .dev.vars
 .release/
+.cloudflare/

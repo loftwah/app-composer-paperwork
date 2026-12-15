@@ -1,12 +1,18 @@
 // MIT. Local-only release from reviewed clean pushed main to the declared static target.
 // The monotonic release clock spans qualification, upload and exact live identity.
 // SLA breaches and failures are recorded in a private, redacted .release receipt.
-import { execFileSync } from "node:child_process";
+import { deepStrictEqual } from "node:assert";
+import config from "../edge/cloudflare.config.ts";
+import bundler from "../edge/wrangler.config.ts";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { verifyStaticAssets } from "./verify-static-assets.mjs";
 import { verifySeo } from "./verify-seo.mjs";
 import { sharePath } from "./seo.mjs";
-import { createGitHubAdapter, createReleaseRun } from "./lib/release-timing.mjs";
+import {
+  createGitHubAdapter,
+  createReleaseRun,
+} from "./lib/release-timing.mjs";
 
 const REPO = "loftwah/app-composer-paperwork";
 const run = (command, args, options = {}) =>
@@ -21,21 +27,22 @@ function guard() {
     git(["status", "--porcelain"])
   )
     throw Error("Release requires clean reviewed pushed main.");
-  const cfg = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
-  if (
-    cfg.name !== "composer-paperwork" ||
-    cfg.account_id !== "1003dc1d93af0ebea56b2f1252f89627" ||
-    cfg.main ||
-    JSON.stringify(cfg.routes) !==
-      JSON.stringify([
-        { pattern: "paperwork.loftwah.com", custom_domain: true },
-      ]) ||
-    Object.keys(cfg).some((key) =>
-      /databases|buckets|queues|triggers|services|kv_namespaces/.test(key),
-    ) ||
-    cfg.assets.directory !== "dist"
-  )
-    throw Error("Unexpected target or metered runtime configuration.");
+  deepStrictEqual(
+    config,
+    {
+      accountId: "1003dc1d93af0ebea56b2f1252f89627",
+      worker: {
+        name: "composer-paperwork",
+        compatibilityDate: "2026-10-24",
+        workersDev: true,
+        previewUrls: false,
+        assets: { notFoundHandling: "404-page" },
+        domains: ["paperwork.loftwah.com"],
+      },
+    },
+    "Unexpected target or metered runtime configuration.",
+  );
+  deepStrictEqual(bundler, { assetsDirectory: "../dist" });
 }
 guard();
 
@@ -109,36 +116,69 @@ try {
   await stage("required checks", () =>
     run("pnpm", ["check"], { stdio: "inherit" }),
   );
-  await stage("build", () =>
-    run("pnpm", ["build"], { stdio: "inherit" }),
-  );
+  await stage("build", () => run("pnpm", ["build"], { stdio: "inherit" }));
   guard();
   // The built /build.json names the same source sha; the bounded readback of
   // those exact bytes below establishes exact live identity without a new gate.
   const checkedAssets = await stage("checked build identity", () => {
+    const output = "edge/.cloudflare/output/v1";
+    const worker = output + "/workers/default";
+    const manifest = JSON.parse(readFileSync(output + "/config.json", "utf8"));
+    deepStrictEqual(manifest.settings, { accountId: config.accountId });
+    deepStrictEqual(manifest.buildContext, {
+      isPreview: false,
+      mode: "production",
+    });
+    deepStrictEqual(
+      JSON.parse(readFileSync(worker + "/worker.config.json", "utf8")),
+      config.worker,
+    );
     const build = JSON.parse(readFileSync("dist/build.json", "utf8"));
     if (build?.app !== "paperwork" || build.sha !== sha)
-      throw Error("The checked build identity does not match the released source.");
-    return paths.map((path) => ({
-      path,
-      bytes: readFileSync(path === "/" ? "dist/index.html" : "dist" + path),
-      ...(path.endsWith(".png") ? { type: "image/png" } : {}),
-      ...(path.endsWith(".webp") ? { type: "image/webp" } : {}),
-      ...(path.endsWith(".mp4") ? { type: "video/mp4" } : {}),
-      ...(path === "/" || path === "/help.html" ? { csp: true } : {}),
-      ...(path === "/help.html" ? { mediaCsp: true } : {}),
-    }));
+      throw Error(
+        "The checked build identity does not match the released source.",
+      );
+    return paths.map((path) => {
+      const file = path === "/" ? "/index.html" : path;
+      const bytes = readFileSync("dist" + file);
+      if (!bytes.equals(readFileSync(worker + "/assets" + file)))
+        throw Error("Prebuilt asset differs from checked site: " + file);
+      return {
+        path,
+        bytes,
+        ...(path.endsWith(".png") ? { type: "image/png" } : {}),
+        ...(path.endsWith(".webp") ? { type: "image/webp" } : {}),
+        ...(path.endsWith(".mp4") ? { type: "video/mp4" } : {}),
+        ...(path === "/" || path === "/help.html" ? { csp: true } : {}),
+        ...(path === "/help.html" ? { mediaCsp: true } : {}),
+      };
+    });
   });
 
-  const output = await stage("static-assets upload", () =>
-    run("pnpm", [
-      "exec",
-      "wrangler",
-      "deploy",
-      "--message",
-      "Paperwork " + sha,
-    ]),
-  );
+  const output = await stage("static-assets upload", () => {
+    // cf reports deployed routes on stderr as well as stdout.
+    const upload = spawnSync(
+      "pnpm",
+      [
+        "--dir",
+        "edge",
+        "cf",
+        "deploy",
+        "--prebuilt",
+        "--no-provision",
+        "--message",
+        "Paperwork " + sha,
+      ],
+      { encoding: "utf8" },
+    );
+    if (upload.error) throw upload.error;
+    const transcript = upload.stdout + "\n" + upload.stderr;
+    if (upload.status !== 0) {
+      process.stderr.write(transcript);
+      throw Error("Static upload failed.");
+    }
+    return transcript;
+  });
   process.stdout.write(output);
   const urls = output.match(
     /https:\/\/composer-paperwork\.[a-z0-9-]+\.workers\.dev/g,

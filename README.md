@@ -8,14 +8,18 @@ Fill ordinary PDF form fields, draw, highlight, type on scanned forms, add ticks
 
 ## Run
 
-Node 22 and pnpm 12.8.1:
+Use the Node version in `.node-version` and the pnpm version in `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-`pnpm build` bundles the pinned PDF.js worker, rendering resources, pdf-lib, fontkit and local font. `pnpm check` runs strict TypeScript and focused real-PDF export tests. `pnpm exec vite preview --host 127.0.0.1 --port 4264` serves the built app. Production uses the static-only Cloudflare configuration and the clean pushed-main `pnpm deploy` guard.
+`pnpm build` bundles the pinned PDF.js worker, rendering resources, pdf-lib, fontkit and local font. `pnpm check` runs strict TypeScript and focused real-PDF export tests. `pnpm exec vite preview --host 127.0.0.1 --port 4264` serves the built app. Vite builds the site first. Paperwork then adds the PDF resources and build identity. The `edge` workspace lets the pinned cf CLI package that completed directory with the Wrangler bundler. Running Vite a second time would erase those files.
+
+Use `pnpm dev:worker` to test the static Worker on port 4265. Run `pnpm generate-types` to check both configuration files. After `pnpm build`, preview the upload with `pnpm --dir edge cf deploy --prebuilt --no-provision --dry-run`. The custom domain, compatibility date and 404 behavior live in `edge/cloudflare.config.ts`. The asset directory lives in `edge/wrangler.config.ts`.
+
+Release from clean pushed main with `pnpm run deploy`. The release checks the static target and prepared bytes before upload, then compares the served assets and public metadata. To recover, revert the affected change on main and run the guarded release again.
 
 ## Use
 

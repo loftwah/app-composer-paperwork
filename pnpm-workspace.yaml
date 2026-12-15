@@ -10,3 +10,6 @@ overrides:
 # Temporary parser backport for CVE-2026-112366. Remove with the audit verification once there is an upstream fix.
 patchedDependencies:
   picomatch@4.0.7: patches/picomatch@4.0.7.patch
+
+packages:
+  - edge
