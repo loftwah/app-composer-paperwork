@@ -747,10 +747,8 @@ async function desktopJourney() {
   await page.locator('button[data-tool="select"]').click();
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#save").click();
-  const download = await downloadPromise,
-    completed = output + "/signature-completed.pdf";
-  await download.saveAs(completed);
-  const completedBytes = readFileSync(completed);
+  const download = await downloadPromise;
+  const completedBytes = readFileSync(await download.path());
   receipt.downloaded_pdf_sha256 = createHash("sha256")
     .update(completedBytes)
     .digest("hex");
@@ -765,7 +763,6 @@ async function desktopJourney() {
       ),
     ),
   );
-  writeFileSync(output + "/signature-print.pdf", Buffer.from(printBytes));
   assert.equal(
     createHash("sha256").update(Buffer.from(printBytes)).digest("hex"),
     receipt.downloaded_pdf_sha256,
@@ -774,7 +771,9 @@ async function desktopJourney() {
   receipt.checks.print_uses_completed_pdf = "pass";
   const reopened = await context.newPage();
   await reopened.goto(origin);
-  await reopened.locator("#pdf-file").setInputFiles(completed);
+  await reopened.locator("#pdf-file").setInputFiles({
+    name: "signature-completed.pdf", mimeType: "application/pdf", buffer: completedBytes,
+  });
   await ready(reopened, 0);
   assert.equal(
     await reopened.locator("#page-number option").count(),

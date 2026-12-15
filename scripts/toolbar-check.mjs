@@ -194,7 +194,7 @@ try {
     await page.locator("#sample").click();
     await page.waitForSelector('#page[data-tool="select"]');
     await page.waitForTimeout(600);
-    const expectedToolbar = label === "desktop" ? 53 : 49;
+    const expectedToolbar = label === "desktop" ? 52 : 48;
     const expectedContext = label === "desktop" ? 51 : 49;
     const baseline = await metrics(page);
     assert.equal(baseline.toolbar.h, expectedToolbar);

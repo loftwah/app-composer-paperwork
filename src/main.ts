@@ -598,7 +598,7 @@ async function load(bytes: Uint8Array, name: string, stamp?: SignatureStamp) {
         stamp,
       );
       commitSignature(item, stamp, false);
-      focusPlacedSignature(item);
+      focusAddition(item);
       status(
         [
           "Signature placed on page 1. Drag it to move it or use the corner handle to resize.",
@@ -783,12 +783,21 @@ function renderFields() {
       dirty = true;
       revokeOutput();
       updateHistory();
-      if (widget.radioButton || widget.checkBox)
-        for (const peer of layer.querySelectorAll<HTMLInputElement>("input"))
-          if (peer !== input && peer.dataset.field === widget.fieldName)
-            peer.checked = widget.radioButton
-              ? peer.value === input.value
-              : (input as HTMLInputElement).checked;
+      // Multiple widgets may represent one PDF field on the same page.
+      // Mirror the shared value without moving focus or recording another edit.
+      for (const peer of layer.querySelectorAll<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >("[data-field]")) {
+        if (peer === input || peer.dataset.field !== widget.fieldName) continue;
+        if (peer instanceof HTMLSelectElement && input instanceof HTMLSelectElement) {
+          const selected = new Set(Array.from(input.selectedOptions, (o) => o.value));
+          for (const option of peer.options) option.selected = selected.has(option.value);
+        } else if (peer instanceof HTMLInputElement && (widget.radioButton || widget.checkBox)) {
+          peer.checked = widget.radioButton
+            ? peer.value === input.value
+            : (input as HTMLInputElement).checked;
+        } else peer.value = input.value;
+      }
     };
     input.onchange = () => {
       settleField();
@@ -1111,7 +1120,7 @@ function commitSignature(
   showSelection();
   drawAdditions();
 }
-function focusPlacedSignature(item: Addition) {
+function focusAddition(item: Addition) {
   document
     .querySelector<SVGGElement>(`[data-object="${item.id}"]`)
     ?.focus();
@@ -1141,24 +1150,25 @@ function placementFor(kind: Addition["kind"], point: Point): Addition | null {
   }
   return item;
 }
-function place(point: Point) {
+function place(point: Point, circle?: Rect) {
   if (!doc || state.additions.length >= LIMITS.objects)
     return status(
       "This document has reached the limit of 3,000 additions. Save a completed copy before continuing.",
       true,
     );
-  const kind = tool === "image" ? "image" : tool === "tick" ? "tick" : "text";
+  const kind = tool === "image" || tool === "tick" || tool === "circle" ? tool : "text";
   if (kind === "image") {
     const stamp = chosenSignature();
     if (!stamp) return openSignaturePicker();
     hidePreview();
     const item = signaturePlacement(point, stamp);
     commitSignature(item, stamp, reuseSignature);
-    if (!reuseSignature) focusPlacedSignature(item);
+    if (!reuseSignature) focusAddition(item);
     return;
   }
   const item = placementFor(kind, point);
   if (!item) return;
+  if (kind === "circle" && circle) Object.assign(item, circle);
   hidePreview();
   if (kind === "text") {
     const before = clone(state);
@@ -1732,24 +1742,7 @@ function endGesture(event: PointerEvent, cancelled = false) {
       else drawPreview();
       return;
     }
-    if (completed.tool === "circle" && doc) {
-      const viewport = doc.viewports[pageIndex],
-        box =
-          previewCircle ||
-          defaultCirclePlacement(p, viewport.width, viewport.height),
-        item = newItem("circle");
-      Object.assign(item, box);
-      previewCircle = undefined;
-      remember();
-      state.additions.push(item);
-      selected = "";
-      showSelection();
-      hidePreview();
-      drawAdditions();
-      return;
-    }
-    previewCircle = undefined;
-    place(p);
+    place(p, completed.tool === "circle" ? previewCircle : undefined);
     return;
   }
   if (!gesture || gesture.id !== event.pointerId) return;
@@ -1814,13 +1807,11 @@ button("clear-field").onclick = () => clearField();
 button("clear-field-inline").onclick = () =>
   clearField(button("clear-field-inline").dataset.clearField || focusedField);
 function objectKey(event: KeyboardEvent, item: Addition) {
-  if (
-    tool === "image" &&
-    item.kind === "image" &&
-    /^(Enter|Arrow(Left|Right|Up|Down)|Delete|Backspace|[+=-])$/.test(event.key)
-  ) {
-    setTool("select");
-  }
+  // Tab and modifier keys must leave the focused SVG node intact.
+  if (event.metaKey || event.ctrlKey || event.altKey ||
+      !/^(Enter| |Arrow(Left|Right|Up|Down)|Delete|Backspace|[+=-])$/.test(event.key))
+    return;
+  if (tool === "image" && item.kind === "image") setTool("select");
   if (tool !== "select") return;
   selected = item.id;
   if (event.key === "Delete" || event.key === "Backspace") {
@@ -1828,13 +1819,13 @@ function objectKey(event: KeyboardEvent, item: Addition) {
     removeSelected();
     return;
   }
-  if (event.key === "Enter") {
+  if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     showSelection();
     if (item.kind === "text") $<HTMLTextAreaElement>("text-content").focus();
-    if (item.kind === "image") {
+    else {
       drawAdditions();
-      focusPlacedSignature(item);
+      focusAddition(item);
     }
     return;
   }
@@ -1894,7 +1885,7 @@ $("page").onkeydown = (event) => {
   if (
     event.target === $("page") &&
     event.key === "Enter" &&
-    ["text", "tick", "image"].includes(tool) &&
+    ["text", "tick", "circle", "image"].includes(tool) &&
     doc
   ) {
     event.preventDefault();

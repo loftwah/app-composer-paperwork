@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { createOwnedCleanup } from "./lib/owned-cleanup.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
-mkdirSync("output/touch", { recursive: true });
+const output = process.env.PAPERWORK_EVIDENCE || "output/touch";
+mkdirSync(output, { recursive: true });
 
 // Track the launch so a signal arriving mid-launch still owns the browser that
 // resolves from it. The handlers are installed before launch: Node's default
@@ -148,7 +149,7 @@ try {
     callout.y + callout.height <= stampY + 8,
     "The signature preview must not be hidden under the finger",
   );
-  await p.screenshot({ path: "output/touch/signature-touch-callout.png" });
+  await p.screenshot({ path: output + "/signature-touch-callout.png" });
   await touch("touchEnd", []);
   await p.waitForFunction(
     () => document.querySelectorAll('#additions [data-kind="image"]').length === 1,
@@ -180,7 +181,7 @@ try {
   assert(Number(await img.getAttribute("width")) > width);
   const dl = p.waitForEvent("download");
   await p.locator("#save").tap();
-  await (await dl).saveAs("output/touch/continuous-touch-completed.pdf");
+  assert.equal(await (await dl).failure(), null, "Touch export completed");
   const result = {
     origin: process.env.PAPERWORK_ORIGIN || "http://127.0.0.1:4264",
     continuous_touch_ink: true,
@@ -193,7 +194,7 @@ try {
     afterZoom,
   };
   writeFileSync(
-    "output/touch/touch-receipt.json",
+    output + "/touch-receipt.json",
     JSON.stringify(result, null, 2),
   );
   console.log(result);

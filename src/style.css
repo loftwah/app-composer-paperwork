@@ -1902,7 +1902,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
     main :is(button, .button) { border-radius: 10px; }
     main :is(input:not([type=checkbox],[type=radio],[type=range]), textarea) { border-radius: 8px; }
     main summary { cursor: pointer; }
-    main :is(button, .button):not(:disabled) { min-height: 42px; }
+    main .welcome :is(button, .button):not(:disabled) { min-height: 42px; }
     @media (max-width: 640px) {
       body > header { padding-block: 12px; }
     }

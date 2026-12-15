@@ -298,8 +298,7 @@ async function checkReplacementRecovery(browser, base, label, options) {
   const download = page.waitForEvent("download");
   if (options.hasTouch) await page.locator("#save").tap();
   else await page.locator("#save").click();
-  const completedPath = output + "/replacement-recovery-" + label + ".pdf";
-  await (await download).saveAs(completedPath);
+  const completedPath = await (await download).path();
   const bytes = readFileSync(completedPath);
   const completed = await PDFDocument.load(bytes);
   assert.equal(completed.getForm().getTextField("full_name").getText(), "Fictional verified name");
@@ -961,7 +960,6 @@ async function checkAll(browser, base) {
       ),
     ),
   );
-  writeFileSync(output + "/print-completed.pdf", Buffer.from(printBytes));
   assert.equal(
     createHash("sha256").update(Buffer.from(printBytes)).digest("hex"),
     receipt.downloaded_pdf_sha256,
@@ -1164,8 +1162,7 @@ async function checkAll(browser, base) {
   assert.equal(await page.title(), publicTitle);
   const metadataDownload = page.waitForEvent("download");
   await page.locator("#save").click();
-  const metadataPath = output + "/properties-completed.pdf";
-  await (await metadataDownload).saveAs(metadataPath);
+  const metadataPath = await (await metadataDownload).path();
   const metadataBytes = readFileSync(metadataPath);
   const metadataPdf = await PDFDocument.load(metadataBytes, {
     updateMetadata: false,
@@ -1204,9 +1201,12 @@ async function checkAll(browser, base) {
     createHash("sha256").update(Buffer.from(metadataPrint)).digest("hex"),
     createHash("sha256").update(metadataBytes).digest("hex"),
   );
-  await page.locator("#pdf-file").setInputFiles(metadataPath);
+  await page.locator("#pdf-file").setInputFiles({
+    name: "properties-completed.pdf", mimeType: "application/pdf", buffer: metadataBytes,
+  });
   await page.waitForFunction(
     () =>
+      document.querySelector("#filename").textContent === "properties-completed.pdf" &&
       document.querySelector("#page").dataset.rendered === "0" &&
       document.querySelector("#page").getAttribute("aria-busy") === "false",
   );
@@ -1233,8 +1233,7 @@ async function checkAll(browser, base) {
   await page.locator("#redo").click();
   const clearDownload = page.waitForEvent("download");
   await page.locator("#save").click();
-  const clearPath = output + "/properties-cleared.pdf";
-  await (await clearDownload).saveAs(clearPath);
+  const clearPath = await (await clearDownload).path();
   const clearPdf = await PDFDocument.load(readFileSync(clearPath), {
     updateMetadata: false,
   });
@@ -1384,9 +1383,9 @@ async function checkAll(browser, base) {
   );
   const mobileDownloadPromise = phone.waitForEvent("download");
   await phone.locator("#save").tap();
-  await (await mobileDownloadPromise).saveAs(output + "/phone-completed.pdf");
+  const mobileDownload = await mobileDownloadPromise;
   const mobilePdf = await PDFDocument.load(
-    readFileSync(output + "/phone-completed.pdf"),
+    readFileSync(await mobileDownload.path()),
   );
   assert.equal(
     mobilePdf.getForm().getTextField("full_name").getText(),
@@ -1410,8 +1409,7 @@ async function checkAll(browser, base) {
   await phone.locator('#properties-dialog button[type="submit"]').tap();
   const phonePropertiesDownload = phone.waitForEvent("download");
   await phone.locator("#save").tap();
-  const phonePropertiesPath = output + "/phone-properties.pdf";
-  await (await phonePropertiesDownload).saveAs(phonePropertiesPath);
+  const phonePropertiesPath = await (await phonePropertiesDownload).path();
   assert.equal(
     (
       await PDFDocument.load(readFileSync(phonePropertiesPath), {

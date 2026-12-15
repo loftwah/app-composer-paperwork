@@ -202,8 +202,7 @@ try {
   const download = page.waitForEvent("download");
   await page.locator("#save").click();
   const saved = await download;
-  const completed = output + "/awkward-widgets-completed.pdf";
-  await saved.saveAs(completed);
+  const completed = await saved.path();
   const completedPdf = await PDFDocument.load(readFileSync(completed));
   const form = completedPdf.getForm();
   assert.equal(
@@ -244,7 +243,9 @@ try {
   );
   assert.ok(listSize < 23, `list size ${listSize} must be reduced to fit`);
   receipt.checks.tight_choice_sizes_fit = "pass";
-  await page.locator("#pdf-file").setInputFiles(completed);
+  await page.locator("#pdf-file").setInputFiles({
+    name: "awkward-widgets-completed.pdf", mimeType: "application/pdf", buffer: readFileSync(completed),
+  });
   await settled("awkward-widgets-completed.pdf");
   assert.equal(
     await page.locator('[data-field="unprintable_value"]').inputValue(),
