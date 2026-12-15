@@ -61,6 +61,7 @@ let signatures: SignatureStamp[] = [],
   reuseSignature = false,
   signaturePickerOpen = false,
   signatureSequence = 0,
+  signatureRead = 0,
   previewPoint: Point | undefined;
 const chosenSignature = () => signatures.find((s) => s.id === selectedSignature);
 let lastSaved = "",
@@ -2158,6 +2159,7 @@ function openSignaturePicker() {
 }
 signaturePicker.addEventListener("beforetoggle", (event) => {
   if (event.newState === "open") positionSignaturePicker();
+  else signatureRead++;
 });
 signaturePicker.addEventListener("toggle", (event) => {
   const open = (event as Event & { newState?: string }).newState === "open";
@@ -2274,11 +2276,33 @@ function signatureError(message: string) {
   positionSignaturePicker();
 }
 
-$<HTMLInputElement>("signature-file").onchange = async (event) => {
+// Only a deliberate paste inside the open picker can supply a file. Leave
+// text pastes and the clipboard outside this panel entirely to the browser.
+signaturePicker.addEventListener("paste", (event) => {
+  if (!pickerIsOpen() || !doc || busy || event.defaultPrevented) return;
+  const files = event.clipboardData?.files;
+  if (!files?.length) return;
+  event.preventDefault();
+  if (files.length !== 1 || files[0].type !== "image/png") {
+    signatureRead++;
+    signatureError("Paste one PNG image or choose Add PNG.");
+    return;
+  }
+  void importSignature(files[0]);
+});
+
+$<HTMLInputElement>("signature-file").onchange = (event) => {
   const input = event.target as HTMLInputElement,
     file = input.files?.[0];
   input.value = "";
-  if (!file) return;
+  if (file) void importSignature(file);
+};
+
+async function importSignature(file: File) {
+  const read = ++signatureRead;
+  const target = doc;
+  const current = () => read === signatureRead && target === doc && !busy;
+  $("signature-error").textContent = "";
   if (file.size > LIMITS.signature)
     return signatureError("Choose a PNG signature smaller than 5 MB.");
   if (signatures.length >= MAX_SIGNATURES)
@@ -2294,6 +2318,7 @@ $<HTMLInputElement>("signature-file").onchange = async (event) => {
     );
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!current()) return;
     if (![137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v))
       throw Error("Choose a PNG image for your signature.");
     const view = new DataView(bytes.buffer),
@@ -2301,14 +2326,15 @@ $<HTMLInputElement>("signature-file").onchange = async (event) => {
       h = view.getUint32(20);
     if (!w || !h || w * h > 8_000_000 || w > 8192 || h > 8192)
       throw Error("Use a PNG signature up to 8 million pixels.");
-    const trimmed = await trimmedSignature(file),
-      stamp: SignatureStamp = {
-        id: crypto.randomUUID(),
-        name: `Signature ${++signatureSequence}`,
-        image: trimmed.image,
-        ratio: trimmed.ratio,
-        bytes: file.size,
-      };
+    const trimmed = await trimmedSignature(file);
+    if (!current()) return;
+    const stamp: SignatureStamp = {
+      id: crypto.randomUUID(),
+      name: `Signature ${++signatureSequence}`,
+      image: trimmed.image,
+      ratio: trimmed.ratio,
+      bytes: file.size,
+    };
     signatures.push(stamp);
     selectedSignature = stamp.id;
     renderSignaturePicker();
@@ -2320,11 +2346,12 @@ $<HTMLInputElement>("signature-file").onchange = async (event) => {
       "Signature ready. Click the page to place it or drop a PDF to sign page 1.",
     );
   } catch (e) {
-    signatureError(
-      e instanceof Error ? e.message : "The signature could not be opened.",
-    );
+    if (current())
+      signatureError(
+        e instanceof Error ? e.message : "The signature could not be opened.",
+      );
   }
-};
+}
 async function changePage(index: number) {
   if (!doc) return;
   finishText();

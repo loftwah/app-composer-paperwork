@@ -217,6 +217,7 @@
             popover="auto"
             role="dialog"
             aria-labelledby="signature-picker-title"
+            aria-describedby="signature-paste"
           >
             <div class="signature-picker-head">
               <div>
@@ -247,8 +248,8 @@
               </p>
             </div>
             <p id="signature-empty" class="signature-empty">
-              Add a transparent PNG signature or initials. It stays in this tab
-              only and is never uploaded or saved.
+              Use a transparent PNG of your signature or initials. Only the
+              copies you place appear in your saved PDF.
             </p>
             <ul
               id="signature-list"
@@ -281,7 +282,9 @@
               <button id="add-signature" type="button" class="primary">
                 Add PNG
               </button>
-              <span class="signature-note">Default is one placement per upload.</span>
+              <span class="signature-note" id="signature-paste">
+                Paste one PNG with Ctrl+V or ⌘V. One placement by default.
+              </span>
             </div>
             <p id="signature-error" class="signature-error" role="alert"></p>
           </section>

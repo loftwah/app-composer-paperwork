@@ -766,6 +766,25 @@ async function checkAll(browser, base) {
     await page.locator("#add-signature").click();
     await (await chooser).setFiles(file);
   };
+  // Dispatch fictional files inside this page. Never touch the system clipboard.
+  const paste = (selector, kind) =>
+    page.evaluate(({ selector, kind, bytes }) => {
+      const transfer = new DataTransfer();
+      const add = () => transfer.items.add(
+        new File([new Uint8Array(kind === "invalid" ? [1, 2] : bytes)], "demo.png", { type: "image/png" }),
+      );
+      if (kind === "text") transfer.setData("text/plain", "Fictional");
+      else add();
+      if (kind === "multiple") add();
+      const event = new ClipboardEvent("paste", {
+        bubbles: true, cancelable: true, clipboardData: transfer,
+      });
+      const target = document.querySelector(selector);
+      target.dispatchEvent(event);
+      if (kind === "cancel") document.querySelector("#signature-tray").hidePopover();
+      return event.defaultPrevented;
+    }, { selector, kind, bytes: [...readFileSync(fixture + "/demo-signature-transparent.png")] });
+  assert.equal(await paste("#add-signature","image"),false);
   const signatureLayout = await layoutNow();
   await page.locator("#signature").click();
   assert.equal(
@@ -776,7 +795,19 @@ async function checkAll(browser, base) {
   await capture(page, { path: output + "/signature-picker-empty.png" });
   await page.locator("#reuse-signature").check();
   await assertStationary(signatureLayout, "Opening the signature picker");
-  await addSignatureFile(fixture + "/demo-signature-transparent.png");
+  assert.equal(await paste("#add-signature", "text"), false);
+  assert.equal(await paste("#page", "image"), false);
+  assert.equal(await paste("#add-signature", "multiple"), true);
+  assert.match(await page.innerText("#signature-error"), /one PNG/);
+  assert.equal(await paste("#add-signature", "invalid"), true);
+  await page.waitForSelector('#signature-error:text("Choose a PNG")');
+  assert.equal(await page.locator("#signature-list li").count(), 0);
+  assert.equal(await paste("#add-signature", "cancel"), true);
+  await page.locator("#signature").click();
+  await page.waitForFunction(() => document.activeElement?.id === "add-signature");
+  assert.equal(await page.locator("#signature-list li").count(), 0);
+  assert.equal(await paste("#add-signature", "image"), true);
+  receipt.checks.picker_scoped_png_paste = "pass";
   await page.waitForFunction(
     () => document.querySelector("#page").dataset.tool === "image",
   );

@@ -1060,11 +1060,12 @@ input {
   padding-top: 10px;
 }
 #add-signature {
-  min-height: 40px;
+  min-height: 44px;
+  white-space: nowrap;
   padding: 6px 14px;
 }
 .signature-note {
-  font-size: 11px;
+  font-size: 0.8125rem;
   line-height: 1.35;
   color: var(--muted);
 }
@@ -1471,9 +1472,6 @@ body[data-drop-hint]::after {
   }
   .signature-picker-actions {
     gap: 8px;
-  }
-  #add-signature {
-    min-height: 44px;
   }
   .tools button .signature-button-thumb {
     width: 38px;
