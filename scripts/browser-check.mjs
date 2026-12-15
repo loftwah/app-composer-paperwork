@@ -1557,6 +1557,8 @@ async function checkFillForm(browser, base, width) {
     assert(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth));
     assert(await email.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16));
     assert(await modal.locator("label").evaluateAll(rows=>rows.every(el=>el.offsetHeight>=44)));
+    const pickerHeights = await modal.locator("select").evaluateAll(nodes=>nodes.map(el=>el.offsetHeight));
+    assert(pickerHeights.every(height=>height>=44), "Native pickers too small: "+pickerHeights);
     await email.fill("cancel@example.invalid");
     await page.keyboard.press("Escape");
     assert.equal(await inline.inputValue(),"");
@@ -1599,7 +1601,7 @@ async function checkFillForm(browser, base, width) {
     assert.equal(await modal.locator('input[value="InPerson"]').isChecked(),true);
     await act(page.locator("#fill-cancel"));
     assert.deepEqual(leaks,[]);
-    receipt.checks["large_form_"+width]="pass";
+    receipt.checks["large_form_"+width]={status:"pass",pickerHeights};
   } finally {
     await page.close();
   }

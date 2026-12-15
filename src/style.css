@@ -2087,6 +2087,9 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+/* WebKit can ignore min-height on native pickers. Keep desktop lists open. */
+#fill-list select { height: 3em; }
+#fill-list select[size]:not([size="0"], [size="1"]) { height: 7em; }
 #fill-list textarea { min-height: 96px; resize: vertical; }
 #fill-list .fill-choice {
   flex-direction: row;
