@@ -1,3 +1,4 @@
+import { blankFields } from "./blank-fields.ts";
 import { validateConfiguration } from "./config.ts";
 import { exportDocument } from "./export.ts";
 import { lines } from "./text.ts";
@@ -168,6 +169,7 @@ function syncChrome() {
   if (completed.hidden) completed.removeAttribute("href");
   else completed.href = outputUrl;
   button("properties").disabled = !doc || busy;
+  updateBlankFields();
   button("save").textContent = busy && doc ? "Preparing…" : "Save PDF";
   const kind = busy
     ? "preparing"
@@ -262,6 +264,7 @@ function remember(snapshot = state) {
   updateHistory();
 }
 function updateHistory() {
+  updateBlankFields();
   const pendingField = !!fieldStart && dirty;
   for (const id of ["undo", "undo-mobile"]) {
     const el = document.getElementById(id) as HTMLButtonElement | null;
@@ -676,7 +679,20 @@ function readableFieldName(name: string) {
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .trim();
 }
+function updateBlankFields() {
+  const control = button("next-blank");
+  const queue = doc && tool === "select" && !selected
+    ? blankFields(doc.widgets, state.values, pageIndex, focusedField)
+    : undefined;
+  control.hidden = !queue?.available;
+  if (queue) {
+    const label = `Next blank (${queue.count})`;
+    if (control.textContent !== label) control.textContent = label;
+    control.disabled = busy || !queue.count;
+  }
+}
 function renderFields() {
+  updateBlankFields();
   const layer = $("fields");
   layer.replaceChildren();
   if (!doc) return;
@@ -1046,6 +1062,7 @@ function showSelection() {
       item.kind !== "image" &&
       item.kind !== "text",
     textColor = item?.kind === "text";
+  updateBlankFields();
   $("context-bar").dataset.selection = item?.kind || "";
   $("color-label").hidden = !(
     ["pen", "highlight", "tick", "circle"].includes(tool) ||
@@ -2271,7 +2288,7 @@ $<HTMLInputElement>("signature-file").onchange = async (event) => {
     );
   }
 };
-function changePage(index: number) {
+async function changePage(index: number) {
   if (!doc) return;
   finishText();
   focusedField = "";
@@ -2283,9 +2300,24 @@ function changePage(index: number) {
   hidePreview();
   showSelection();
   if (zoomMode === "fit") fit();
-  void renderPage();
+  const rendering = renderPage();
   $("workspace").scrollTo(0, 0);
+  await rendering;
 }
+button("next-blank").onclick = async () => {
+  if (!doc || busy || $("page").inert) return;
+  const { next } = blankFields(doc.widgets, state.values, pageIndex, focusedField);
+  if (!next) return;
+  if (next.page !== pageIndex) {
+    const expected = renderGeneration + 1;
+    await changePage(next.page);
+    if (expected !== renderGeneration || $("page").inert || tool !== "select") return;
+  }
+  const input = Array.from($("fields").querySelectorAll<HTMLElement>("[data-field]:enabled"))
+    .find(el => el.dataset.field === next.name);
+  input?.focus({ preventScroll: true });
+  input?.scrollIntoView({ block: "center", inline: "nearest" });
+};
 button("previous").onclick = () => changePage(pageIndex - 1);
 button("next").onclick = () => changePage(pageIndex + 1);
 $<HTMLSelectElement>("page-number").onchange = () =>

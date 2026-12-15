@@ -562,7 +562,14 @@ async function checkAll(browser, base) {
   await byPost.press("ArrowRight");
   assert.equal(await inPerson.isChecked(), true);
   receipt.checks.distinct_native_radio_labels = "pass";
-  await page.locator('[data-field="delivery_window"]').selectOption("Morning");
+  const delivery = page.locator('[data-field="delivery_window"]');
+  await delivery.focus();
+  await page.locator("#clear-field-inline").click();
+  assert.equal(await delivery.inputValue(), "");
+  assert.equal(await delivery.locator("option:checked").textContent(), "Choose…");
+  await page.locator("#next-blank").click();
+  assert.equal(await delivery.evaluate(el => el === document.activeElement), true);
+  await delivery.selectOption("Morning");
   await page.locator('[data-field="delivery_window"]').selectOption("Evening");
   await page.locator('[data-field="document_type"]').selectOption("Amendment");
   await page.locator('[data-field="document_type"]').selectOption("Follow-up");
@@ -580,6 +587,14 @@ async function checkAll(browser, base) {
   await page.locator("#zoom-in").click();
   await ready(1);
   const manualZoom = await page.locator("#zoom-label").textContent();
+  await page.locator('[data-field="case_note"]').focus();
+  await page.locator("#clear-field-inline").click();
+  await go(0);
+  await page.locator("#next-blank").click();
+  await ready(1);
+  await page.waitForFunction(() => document.activeElement.dataset.field === "case_note");
+  assert.equal(await page.locator("#zoom-label").textContent(), manualZoom);
+  receipt.checks.find_blank_across_pages_and_clear_dropdown = "pass";
   await go(2);
   assert.equal(
     await page.locator("#zoom-label").textContent(),
