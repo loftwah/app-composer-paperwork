@@ -924,6 +924,64 @@ async function phoneJourney() {
     false,
     "The phone layout has no horizontal overflow",
   );
+  // PNG reuse is already enabled. Every drawing needs separate consent.
+  await page.locator("#signature").tap();
+  await page.locator("#draw-signature").tap();
+  const pad = page.locator("#drawing-dialog canvas");
+  const use = page.locator("#use-drawing");
+  const pixels = () => pad.evaluate((canvas) => canvas.toDataURL());
+  const blank = await pixels();
+  assert.equal(await page.locator("#reuse-drawing").isChecked(), false);
+  await pad.tap();
+  assert(await use.isDisabled());
+  assert.equal(await pixels(), blank);
+  const stroke = async () => {
+    const { x, y, width, height } = await pad.boundingBox();
+    await touch("touchStart", [[x + width / 5, y + height / 3]]);
+    await touch("touchMove", [[x + width / 2, y + height * 0.7]]);
+    await touch("touchMove", [[x + width * 0.8, y + height / 3]]);
+    await touch("touchEnd", []);
+    await page.waitForSelector("#use-drawing:enabled");
+  };
+  await stroke();
+  await page.locator("#undo-stroke").tap();
+  assert.equal(await pixels(), blank);
+  assert(await use.isDisabled());
+  await stroke();
+  const mark = await pixels();
+  assert.notEqual(mark, blank);
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await pad.waitFor();
+    assert.equal(await pixels(), mark, "Rotation preserves the drawing");
+  }
+  await page.locator("#reuse-drawing").check();
+  await page.locator("#cancel-drawing").tap();
+  await page.locator("#signature").tap();
+  await page.locator("#draw-signature").tap();
+  assert.equal(await pixels(), blank);
+  assert.equal(await page.locator("#reuse-drawing").isChecked(), false);
+  assert(await use.isDisabled());
+  await stroke();
+  const stamps = page.locator("#signature-list li");
+  const placed = page.locator('#additions [data-kind="image"]');
+  const before = await placed.count();
+  await use.tap();
+  await page.waitForSelector("#signature-list li:nth-child(2)", {
+    state: "attached",
+  });
+  assert.equal(await placed.count(), before, "Drawing does not place a stamp");
+  const destination = await pagePoint(page, 0.32, 0.25);
+  await page.touchscreen.tap(destination.x, destination.y);
+  await page.waitForFunction(
+    () => document.querySelectorAll("#signature-list li").length === 1,
+  );
+  assert.equal(await stamps.count(), 1, "Only the reusable PNG remains");
+  assert.equal(await placed.count(), before + 1);
+  receipt.checks.touch_draw_undo_rotate_cancel_and_stamp_once = "pass";
   receipt.checks.phone_signature_journey = "pass";
   receipt.checks.phone_layout_stationary = "pass";
   receipt.checks.touch_press_drag_release = "pass";

@@ -2021,3 +2021,38 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   line-height: 1.5;
 }
 #device-note strong { color: var(--text); }
+
+.signature-picker-actions button {
+  flex: 1;
+  min-height: 44px;
+}
+#signature-paste { margin: 8px 0 0; }
+#drawing-dialog {
+  width: min(520px, calc(100vw - 16px));
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  padding: clamp(12px, 3vw, 22px);
+  overflow: auto;
+}
+#drawing-dialog h2 { font-size: 1.2rem; margin: 0; }
+#drawing-dialog p { margin: 8px 0 12px; font-size: .9rem; line-height: 1.4; }
+#drawing-dialog p:empty { display: none; }
+#drawing-dialog canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: white;
+  border-radius: 6px;
+  outline: 1px solid #89909a;
+  forced-color-adjust: none;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+#drawing-dialog .dialog-actions { gap: 6px; margin: 0; flex-wrap: wrap; }
+#drawing-dialog button { min-height: 44px; flex: 1 0 auto; padding: 6px 9px; }
+@media (max-height: 460px) {
+  #drawing-dialog { padding: 10px; }
+  #drawing-dialog canvas { width: min(100%, 105dvh); margin-inline: auto; }
+  #drawing-dialog h2 + p { display: none; }
+}

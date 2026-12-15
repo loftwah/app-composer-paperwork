@@ -248,8 +248,8 @@
               </p>
             </div>
             <p id="signature-empty" class="signature-empty">
-              Use a transparent PNG of your signature or initials. Only the
-              copies you place appear in your saved PDF.
+              Draw your signature or add a transparent PNG. Only placed
+              copies appear in your saved PDF.
             </p>
             <ul
               id="signature-list"
@@ -276,16 +276,17 @@
             </div>
             <label class="signature-reuse">
               <input id="reuse-signature" type="checkbox" autocomplete="off" />
-              Reuse signatures in this tab
+              <span id="reuse-label">Reuse PNGs in this tab</span>
             </label>
             <div class="signature-picker-actions">
               <button id="add-signature" type="button" class="primary">
                 Add PNG
               </button>
-              <span class="signature-note" id="signature-paste">
-                Paste one PNG with Ctrl+V or ⌘V. One placement by default.
-              </span>
+              <button id="draw-signature" type="button">Draw</button>
             </div>
+            <p class="signature-note" id="signature-paste">
+              Paste one PNG with Ctrl+V or ⌘V. One placement by default.
+            </p>
             <p id="signature-error" class="signature-error" role="alert"></p>
           </section>
           <div class="history">
@@ -624,6 +625,21 @@
       </label>
       <div id="review-count" role="status"></div>
       <div id="review-list"></div>
+    </dialog>
+    <dialog id="drawing-dialog" aria-labelledby="drawing-title">
+      <h2 id="drawing-title">Draw your signature</h2>
+      <p>Draw with a finger, pen or mouse. Then choose where to place it on the PDF.</p>
+      <canvas width="1200" height="400" aria-label="Signature drawing area"></canvas>
+      <p role="status"></p>
+      <label class="signature-reuse">
+        <input id="reuse-drawing" type="checkbox" autocomplete="off" />
+        Reuse this drawing in this tab
+      </label>
+      <div class="dialog-actions">
+        <button id="cancel-drawing" autofocus>Cancel</button>
+        <button id="undo-stroke" disabled>Undo stroke</button>
+        <button id="use-drawing" class="primary" disabled>Use drawing</button>
+      </div>
     </dialog>
     <dialog id="replace-dialog">
       <h2>Open a different PDF?</h2>

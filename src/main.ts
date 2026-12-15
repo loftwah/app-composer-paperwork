@@ -1,3 +1,4 @@
+import { signaturePad } from "./signature-pad.ts";
 import { blankFields, reviewFields } from "./blank-fields.ts";
 import { validateConfiguration } from "./config.ts";
 import { exportDocument } from "./export.ts";
@@ -54,6 +55,7 @@ type SignatureStamp = {
   image: string;
   ratio: number;
   bytes: number;
+  reuseDrawing?: boolean;
 };
 let signatures: SignatureStamp[] = [],
   selectedSignature = "",
@@ -231,7 +233,7 @@ function syncToolChrome() {
     if (el.tagName === "BUTTON")
       el.setAttribute("aria-pressed", String(el.dataset.tool === tool));
   $("tool-hint").textContent =
-    tool === "image" && reuseSignature
+    tool === "image" && (chosenSignature()?.reuseDrawing ?? reuseSignature)
       ? "Click the page to stamp again. Drag a placed signature to adjust it."
       : hints[tool] || hints.select;
   const stamp = chosenSignature(),
@@ -1159,7 +1161,7 @@ function commitSignature(
 ) {
   remember();
   state.additions.push(item);
-  if (!reuseSignature) {
+  if (!(stamp.reuseDrawing ?? reuseSignature)) {
     signatures = signatures.filter((entry) => entry.id !== stamp.id);
     if (selectedSignature === stamp.id) selectedSignature = "";
     renderSignaturePicker();
@@ -1212,8 +1214,9 @@ function place(point: Point, circle?: Rect) {
     if (!stamp) return openSignaturePicker();
     hidePreview();
     const item = signaturePlacement(point, stamp);
-    commitSignature(item, stamp, reuseSignature);
-    if (!reuseSignature) focusAddition(item);
+    const repeat = stamp.reuseDrawing ?? reuseSignature;
+    commitSignature(item, stamp, repeat);
+    if (!repeat) focusAddition(item);
     return;
   }
   const item = placementFor(kind, point);
@@ -2133,7 +2136,12 @@ function renderSignaturePicker() {
         ) < 0.001,
       ),
     );
-  button("add-signature").disabled = signatures.length >= MAX_SIGNATURES;
+  button("draw-signature").disabled = button("add-signature").disabled =
+    signatures.length >= MAX_SIGNATURES;
+  $<HTMLInputElement>("reuse-signature").checked = stamp?.reuseDrawing ?? reuseSignature;
+  $("reuse-label").textContent = stamp?.reuseDrawing !== undefined
+    ? "Reuse this drawing in this tab"
+    : "Reuse PNGs in this tab";
 }
 function focusSignaturePicker() {
   requestAnimationFrame(() => {
@@ -2204,7 +2212,10 @@ button("add-signature").onclick = () => {
 };
 button("close-signature-tray").onclick = () => closeSignaturePicker(true);
 $<HTMLInputElement>("reuse-signature").onchange = (event) => {
-  reuseSignature = (event.currentTarget as HTMLInputElement).checked;
+  const stamp = chosenSignature();
+  const enabled = (event.currentTarget as HTMLInputElement).checked;
+  if (stamp?.reuseDrawing !== undefined) stamp.reuseDrawing = enabled;
+  else reuseSignature = enabled;
   syncToolChrome();
 };
 for (const control of document.querySelectorAll<HTMLButtonElement>(
@@ -2298,7 +2309,16 @@ $<HTMLInputElement>("signature-file").onchange = (event) => {
   if (file) void importSignature(file);
 };
 
-async function importSignature(file: File) {
+const drawingDialog = $<HTMLDialogElement>("drawing-dialog");
+const showDrawing = signaturePad(drawingDialog, (file, repeat) => {
+  void importSignature(file, repeat);
+});
+button("draw-signature").onclick = () => {
+  closeSignaturePicker(true);
+  showDrawing();
+};
+
+async function importSignature(file: File, reuseDrawing?: boolean) {
   const read = ++signatureRead;
   const target = doc;
   const current = () => read === signatureRead && target === doc && !busy;
@@ -2334,6 +2354,7 @@ async function importSignature(file: File) {
       image: trimmed.image,
       ratio: trimmed.ratio,
       bytes: file.size,
+      reuseDrawing,
     };
     signatures.push(stamp);
     selectedSignature = stamp.id;
@@ -2655,7 +2676,7 @@ window.onbeforeunload = (event) => {
   }
 };
 window.addEventListener("keydown", (event) => {
-  if (propertiesDialog.open || reviewDialog.open) {
+  if (propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())
@@ -2763,7 +2784,7 @@ window.addEventListener("drop", (e) => {
   dragDepth = 0;
   delete document.body.dataset.dropHint;
   const file = e.dataTransfer?.files[0];
-  if (!file || busy || replaceDialog.open) return;
+  if (!file || busy || replaceDialog.open || drawingDialog.open) return;
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   const stamp = isPdf && tool === "image" ? chosenSignature() : undefined;
   requestOpen(() => {
