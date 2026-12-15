@@ -1,0 +1,81 @@
+import type { OpenDocument, Snapshot } from "./document.ts";
+import { reviewFields } from "./blank-fields.ts";
+
+// Render only visible original pages. The label carries the live mark count
+// because those edits are still separate from the source PDF.
+export function pagePicker(
+  list: HTMLElement, doc: OpenDocument, state: Snapshot, current: number,
+  select: (index: number) => void,
+) {
+  const pending = new Set<HTMLButtonElement>();
+  let active = true;
+  let running = false;
+  let cancel: (() => void) | undefined;
+
+  async function render() {
+    if (running) return;
+    running = true;
+    while (active && pending.size) {
+      const control = pending.values().next().value!;
+      pending.delete(control);
+      observer.unobserve(control);
+      const index = Number(control.value);
+      const image = control.querySelector("span")!;
+      try {
+        const page = await doc.pdf.getPage(index + 1);
+        if (!active) break;
+        const {width, height} = doc.viewports[index];
+        const viewport = page.getViewport({scale: 240 / Math.max(width, height)});
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const task = page.render({canvas, viewport});
+        cancel = () => task.cancel();
+        await task.promise;
+        if (active) image.replaceChildren(canvas);
+      } catch {
+        if (active) image.textContent = "Preview unavailable";
+      } finally {
+        cancel = undefined;
+      }
+    }
+    running = false;
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const control = entry.target as HTMLButtonElement;
+      if (entry.isIntersecting) pending.add(control);
+      else pending.delete(control);
+    }
+    void render();
+  }, {root: list});
+
+  const marks = doc.widgets.map(() => 0);
+  for (const item of state.additions) marks[item.page]++;
+  for (const [i, widgets] of doc.widgets.entries()) {
+    const button = document.createElement("button");
+    button.value = String(i);
+    button.onclick = () => select(i);
+    const image = document.createElement("span");
+    image.setAttribute("aria-hidden", "true");
+    const label = document.createElement("strong");
+    label.textContent = "Page " + (i + 1);
+    const count = document.createElement("small");
+    const fields = reviewFields([widgets], state.values).length;
+    count.textContent = [
+      fields ? fields + (fields === 1 ? " field" : " fields") : "No fields",
+      marks[i] ? marks[i] + (marks[i] === 1 ? " mark" : " marks") : "",
+    ].filter(Boolean).join(" · ");
+    if (i === current) button.setAttribute("aria-current", "page");
+    button.append(image, label, count);
+    list.append(button);
+    observer.observe(button);
+  }
+  return () => {
+    active = false;
+    observer.disconnect();
+    pending.clear();
+    cancel?.();
+    list.replaceChildren();
+  };
+}

@@ -453,6 +453,7 @@
       <div id="compact-actions" class="compact-actions"></div>
       <a id="open-completed" target="_blank" rel="noopener" hidden>Open completed PDF</a>
       <button id="download-original" hidden>Download original PDF</button>
+      <button id="browse-pages" aria-haspopup="dialog" hidden>Browse pages</button>
       <button id="properties">Document properties</button>
       <button id="solid-controls" type="button" aria-pressed="false">Solid controls</button>
       <button id="clear-field" hidden>Clear field</button>
@@ -622,9 +623,18 @@
         <button id="fill-apply" class="primary">Apply to page</button>
       </div>
     </dialog>
+    <dialog id="pages-dialog" aria-labelledby="pages-title" aria-describedby="pages-help">
+      <header>
+        <h2 id="pages-title">Browse pages</h2>
+        <button id="pages-close" autofocus>Close</button>
+      </header>
+      <p id="pages-help">Choose an original page. Counts show editable fields and your marks.</p>
+      <div id="pages-list"></div>
+    </dialog>
     <dialog id="review-dialog" aria-labelledby="review-title">
       <header>
         <h2 id="review-title">Review PDF</h2>
+        <button id="review-pages" aria-haspopup="dialog" hidden>Pages</button>
         <button id="review-close" autofocus>Close</button>
       </header>
       <p id="review-summary"></p>

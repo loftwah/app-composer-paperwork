@@ -90,6 +90,7 @@ const paths = [
     (name) => `/brand/apps/${name}-small-20261018.webp`,
   ),
   "/brand/apps/ldraw-tile-fa7a2ab6171c-010cfbd2-r2-96.webp",
+  "/brand/apps/ldraw-mark-03fbc34fa9f7.svg",
   "/build.json",
   "/",
   "/help.html",

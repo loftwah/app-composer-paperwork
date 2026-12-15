@@ -1,3 +1,4 @@
+import { pagePicker } from "./page-picker.ts";
 import { fillForm } from "./fill-form.ts";
 import { signaturePad } from "./signature-pad.ts";
 import { blankFields, openingHint, reviewFields } from "./blank-fields.ts";
@@ -173,6 +174,8 @@ function syncChrome() {
   if (completed.hidden) completed.removeAttribute("href");
   else completed.href = outputUrl;
   button("properties").disabled = !doc || busy;
+  button("browse-pages").hidden = button("review-pages").hidden = !doc || doc.viewports.length < 2;
+  button("browse-pages").disabled = busy;
   updateBlankFields();
   // Keep the pressed text node intact while a field blurs between down and up.
   // WebKit can otherwise drop the click that starts the download.
@@ -2554,6 +2557,36 @@ button("review").onclick = () => {
   reviewDialog.showModal();
   reviewList.scrollTop = 0;
 };
+const pagesDialog = $<HTMLDialogElement>("pages-dialog");
+let clearPages: (() => void) | undefined;
+let pagesReturn = button("more-actions");
+function closePages() {
+  clearPages?.();
+  clearPages = undefined;
+  pagesDialog.close();
+  pagesReturn.focus({ preventScroll: true });
+}
+pagesDialog.oncancel = closePages;
+button("pages-close").onclick = closePages;
+button("browse-pages").onclick = button("review-pages").onclick = () => {
+  if (!doc || busy || $("page").inert || pagesDialog.open) return;
+  pagesReturn = button(reviewDialog.open ? "review" : "more-actions");
+  if (reviewDialog.open) closeReview();
+  if (documentMenu.matches(":popover-open")) documentMenu.hidePopover();
+  settleField();
+  finishText();
+  $("pages-title").textContent = "Browse " + doc.viewports.length + " pages";
+  const list = $("pages-list");
+  clearPages = pagePicker(list, doc, state, pageIndex, async index => {
+    closePages();
+    if (index !== pageIndex) await changePage(index);
+    $("page").focus({ preventScroll: true });
+  });
+  pagesDialog.showModal();
+  const current = list.querySelector<HTMLButtonElement>('[aria-current="page"]');
+  current?.focus({preventScroll:true});
+  current?.scrollIntoView({block:"center"});
+};
 button("previous").onclick = () => changePage(pageIndex - 1);
 button("next").onclick = () => changePage(pageIndex + 1);
 $<HTMLSelectElement>("page-number").onchange = () =>
@@ -2714,7 +2747,7 @@ window.onbeforeunload = (event) => {
   }
 };
 window.addEventListener("keydown", (event) => {
-  if (fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
+  if (pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())
@@ -2800,7 +2833,7 @@ let dragDepth = 0;
 window.addEventListener("dragenter", (e) => {
   if (e.dataTransfer?.types.includes("Files")) {
     e.preventDefault();
-    if (fillDialog.open || reviewDialog.open || propertiesDialog.open || replaceDialog.open || busy) return;
+    if (pagesDialog.open || fillDialog.open || reviewDialog.open || propertiesDialog.open || replaceDialog.open || busy) return;
     dragDepth++;
     const pdf = Array.from(e.dataTransfer.items).some(
       (item) =>
@@ -2822,7 +2855,7 @@ window.addEventListener("drop", (e) => {
   dragDepth = 0;
   delete document.body.dataset.dropHint;
   const file = e.dataTransfer?.files[0];
-  if (!file || busy || fillDialog.open || replaceDialog.open || drawingDialog.open) return;
+  if (!file || busy || pagesDialog.open || fillDialog.open || replaceDialog.open || drawingDialog.open) return;
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   const stamp = isPdf && tool === "image" ? chosenSignature() : undefined;
   requestOpen(() => {

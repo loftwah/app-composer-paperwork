@@ -134,6 +134,9 @@ try {
           );
       }
     await page.locator('[data-field="full_name"]').fill("Alex Rotated Example");
+    await page.locator("#fill-form").click();
+    await page.locator("#fill-list").getByLabel(/contact email/i).fill("angle@example.invalid");
+    await page.locator("#fill-apply").click();
     const names = page.locator('[data-field="repeat"]');
     assert.equal(await names.count(), 2);
     await names.first().fill("Alex Rotated Example");
@@ -163,6 +166,21 @@ try {
     await page
       .locator('[data-field="delivery_window"]')
       .selectOption("Evening");
+    await page.locator("#undo").click();
+    await page.locator("#redo").click();
+    await page.locator("#more-actions").click();
+    await page.locator("#browse-pages").click();
+    const pages = page.locator("#pages-list button");
+    await pages.first().locator("canvas").waitFor();
+    assert.match(await pages.first().innerText(),/2 marks/);
+    await pages.last().click();
+    await page.locator('#page[data-rendered="3"]').waitFor();
+    await page.locator("#more-actions").click();
+    await page.locator("#browse-pages").click();
+    await pages.first().click();
+    await page.locator('#page[data-rendered="0"]').waitFor();
+    assert.equal(await page.locator('[data-kind="tick"]').count(), 1);
+    assert.equal(await circle.count(), 1);
     const promise = page.waitForEvent("download");
     await page.locator("#save").click();
     const download = await promise;
@@ -170,6 +188,8 @@ try {
     const saved = await PDFDocument.load(readFileSync(completed));
     assert.equal(saved.getForm().getTextField("repeat").getText(), "Alex Rotated Example");
     assert.equal(saved.getPage(0).getRotation().angle, angle);
+    assert.equal(saved.getForm().getTextField("contact_email").getText(),"angle@example.invalid");
+    if (process.env.PAPERWORK_RETAIN_ROTATED === "1") writeFileSync(path.join(output, "rotated-"+angle+".pdf"),readFileSync(completed));
     assert.equal(
       saved.getForm().getTextField("full_name").getText(),
       "Alex Rotated Example",
@@ -186,6 +206,7 @@ try {
       all_native_widget_bounds: "pass",
       repeated_text_widgets: "pass",
       keyboard_mark_placement_and_traversal: "pass",
+      page_preview_jump_and_return: "pass",
       actual_saved_values: "pass",
     }),
   );

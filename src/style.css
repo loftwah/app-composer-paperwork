@@ -2107,3 +2107,38 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 }
 #fill-dialog .dialog-actions { justify-content: flex-end; margin-top: 12px; }
 #fill-dialog button { min-height: 44px; }
+
+#review-pages { margin-left: auto; margin-right: 6px; }
+#pages-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, calc(100vw - 20px));
+  max-width: 680px;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(10px, 3vw, 20px);
+}
+#pages-dialog header { display: flex; align-items: center; justify-content: space-between; }
+#pages-title { margin: 0; font-size: 21px; }
+#pages-help { margin-block: 8px 14px; color: var(--muted); font-size: 14px; }
+#pages-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr));
+  grid-auto-rows: max-content;
+  overflow: auto;
+  padding: 5px;
+  gap: 10px;
+}
+#pages-list button {
+  min-height: 206px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  white-space: normal;
+  font-size: 15px;
+  text-align: center;
+}
+#pages-list button[aria-current] { box-shadow: inset 0 0 0 2px var(--focus); }
+#pages-list small { font-size: 12px; }
+#pages-list span { display:grid; place-items:center; width:100%; height:144px; font-size:12px; }
+#pages-list canvas { display: block; object-fit: contain; width: 100%; height: 144px; }

@@ -19,6 +19,12 @@
     const closeButton = dialog.querySelector("[data-close-apps]");
     const status = dialog.querySelector('[role="status"]');
     const list = dialog.querySelector("ul");
+    const filters = [...dialog.querySelectorAll("[data-scope]")];
+    const reset = dialog.querySelector("[data-reset-search]");
+    const appNames = JSON.parse(dialog.dataset.appNames ?? "{}");
+    let hasOtherMatches = false;
+    const siteSearch = !!trigger.closest("[data-site-search]");
+    let scope = "all";
     const script = document.currentScript;
     const assetBase = script instanceof HTMLScriptElement ? new URL(".", script.src) : new URL("/brand/", location.href);
     const composerHome = new URL(dialog.dataset.composerHome ?? "https://composer.loftwah.com/", location.href);
@@ -48,13 +54,13 @@
         const brand = document.createElement("a");
         brand.className = "launcher-brand";
         brand.href = composerHome.href;
-        brand.setAttribute("aria-label", "App Composer home");
+        brand.setAttribute("aria-label", "Maestro home");
         const image = document.createElement("img");
         image.src = new URL("composer-icon-20261022b-96.png", assetBase).href;
         image.alt = "";
         image.width = image.height = 40;
         const wordmark = document.createElement("span");
-        wordmark.textContent = "App Composer";
+        wordmark.textContent = "Maestro";
         brand.append(image, wordmark);
         const identity = document.createElement("div");
         identity.className = "launcher-identity";
@@ -67,6 +73,9 @@
         closeButton.title = "Close menu (Esc)";
     }
     const taskIcons = {
+        play: ["M6 4v16l14-8Z"],
+        wheel: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"],
+        nine: ["M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"],
         terminal: ["M4 5h16v14H4z", "M8 9l3 3-3 3M13 15h3"],
         book: ["M12 6v14M3 4h5l4 2 4-2h5v14h-5l-4 2-4-2H3z"],
         settings: ["M5 4v16M12 4v16M19 4v16M2 8h6M9 15h6M16 9h6"],
@@ -93,9 +102,27 @@
         { name: "Fill or sign a PDF", description: "Paperwork: fill fields, draw and sign locally. Files stay in your browser.", keywords: "pdf form fill sign document signature print local paperwork", aliases: ["pdf", "form", "sign", "paperwork", "fill a pdf"], audience: "public", group: "tool", href: "https://composer-paperwork.loftwah.workers.dev/", image: "apps/paperwork-icon-20261024.svg", catalogue: "paperwork" },
         { name: "Review a saved check", description: "Read a saved Link Check report and prepare a bounded agent handoff.", keywords: "review report saved handoff link check findings", aliases: ["review", "report", "handoff", "link check report", "review share report"], audience: "public", group: "tool", path: "/review", icon: "review" },
         // Apps: the remaining shipped catalogue entries, each once.
+        { name: "Play", description: "Browse Spin, Top Nine, quizzes and more.", keywords: "social play", aliases: ["play", "social play"], audience: "public", group: "apps", path: "/play", icon: "play", playApp: true },
+        { name: "Spin by Maestro", description: "Pick dinner, a game or a winner.", keywords: "wheel reels random picker dinner takeaway game night", aliases: ["spin", "wheel of names"], audience: "public", group: "apps", href: "https://spin.loftwah.com/", icon: "wheel", playApp: true },
+        { name: "Your Top Nine", description: "Make a picture of nine favourites.", keywords: "top 9 board favourites grid collage", aliases: ["top nine", "top 9", "your top nine"], audience: "public", group: "apps", path: "/top-nine", icon: "nine", playApp: true },
         { name: "Media Studio", description: "Read how the studio works and set up your own.", memberDescription: "Open or set up your studio: images, video and sound.", keywords: "media studio images video sound edit project creative", aliases: ["edit media", "studio", "images", "video", "sound"], audience: "public", group: "apps", path: "/media-studio", memberPath: "/media-studio/studio", image: "apps/media-studio-launcher-20261118.webp", catalogue: "media-studio" },
-        { name: "Edit images", description: "Media Studio Image Tools. Resize, crop and convert locally. To make a sprite atlas, open Batch.", keywords: "image images workbench resize crop convert inspect photo jpeg png webp local browser sprite spritesheet atlas sheet batch", aliases: ["image workbench", "image editor", "edit images", "browser-local image", "image tools", "images", "resize image", "crop image", "convert image", "sprite atlas", "sprite sheet", "spritesheet", "make a sprite atlas", "make a sprite sheet"], audience: "public", group: "apps", href: "https://media.loftwah.com/tools/images", icon: "tool" },
-        { name: "LDraw", description: "Draw and save editable diagrams locally, then export PNG or SVG.", keywords: "draw drawing diagram excalidraw scene png svg local offline", aliases: ["draw", "diagram", "drawing"], audience: "public", group: "apps", href: "https://ldraw.loftwah.com/", image: "apps/ldraw-tile-fa7a2ab6171c-010cfbd2-r2-96.webp", catalogue: "ldraw" },
+        { name: "Edit images", deviceApp: "media-studio", description: "Media Studio Image Tools. Make social sizes or edit images locally. To make a sprite atlas, open Batch.", keywords: "image images workbench resize crop convert inspect photo jpeg png webp local browser social sizes kit sprite spritesheet atlas sheet batch", aliases: ["image workbench", "image editor", "edit images", "browser-local image", "image tools", "images", "resize image", "crop image", "convert image", "social sizes", "make 4 social sizes", "social kit", "sprite atlas", "sprite sheet", "spritesheet", "make a sprite atlas", "make a sprite sheet"], audience: "public", group: "apps", href: "https://media.loftwah.com/tools/images", icon: "tool" },
+        { name: "Save video frames", deviceApp: "media-studio", description: "Download a still or a contact sheet with timestamps.", keywords: "media studio video thumbnails filmstrip png stills", aliases: ["contact sheet", "video frames", "save a frame", "frame grab"], audience: "public", group: "apps", href: "https://media.loftwah.com/tools/video-clip#frames", icon: "tool" },
+        { name: "Caption a sample clip", deviceApp: "media-studio", description: "Start with a video and six lines of text. Adjust the timing and save SRT or WebVTT.", keywords: "media studio script captions sample clip", aliases: ["caption a sample clip", "script captions", "caption demo"], audience: "public", group: "apps", href: "https://media.loftwah.com/tools/video-clip#script", icon: "tool" },
+        { name: "Edit a sample diagram", deviceApp: "ldraw", description: "Choose one of six editable drawings. Zoom in or add it to your diagram.", keywords: "ldraw diagram templates examples", aliases: ["edit a sample diagram", "diagram templates", "ldraw examples"], audience: "public", group: "apps", href: "https://ldraw.loftwah.com/#examples", icon: "tool" },
+        { name: "Clip and caption a video", deviceApp: "media-studio", description: "Trim a clip and edit timed lyrics or captions from LRC, SRT or WebVTT.", keywords: "video clip trim captions caption subtitle subtitles srt webvtt local browser lrc lyrics", aliases: ["caption a video", "clip and caption a video", "subtitle a clip", "add captions to a clip", "srt", "webvtt", "lrc", "timed lyrics"], audience: "public", group: "apps", href: "https://media.loftwah.com/tools/video-clip", icon: "tool" },
+        { name: "LDraw", description: "Draw and save editable diagrams locally, then export PNG or SVG.", keywords: "draw drawing diagram excalidraw scene png svg local offline", aliases: ["draw", "diagram", "drawing"], audience: "public", group: "apps", href: "https://ldraw.loftwah.com/", image: "apps/ldraw-mark-03fbc34fa9f7.svg", catalogue: "ldraw" },
+        { name: "Open a Top Nine backup", description: "Restore an editable board and photos from your private ZIP.", keywords: "restore import zip top nine 9 board backup", aliases: ["top nine backup", "top 9 backup", "open a board backup"], audience: "public", group: "apps", path: "/top-nine#open-backup", icon: "tool" },
+        { name: "Copy HTML tags", deviceApp: "launch-kit", description: "Copy tags for your page and check the published image.", keywords: "launch kit html metadata link check", aliases: ["launch kit html", "install markup"], audience: "public", group: "apps", href: "https://composer-launch-kit.loftwah.workers.dev/#site-url", icon: "tool" },
+        { name: "Open a saved kit", deviceApp: "launch-kit", description: "Recover saved PNGs or compare them with your current artwork.", keywords: "launch kit saved zip icons compare changes recover", aliases: ["saved kit", "open a saved kit", "launch kit zip", "reopen launch kit zip"], audience: "public", group: "apps", href: "https://composer-launch-kit.loftwah.workers.dev/#config", icon: "tool" },
+        { name: "21 Questions", description: "Save a private draft and choose which answers appear on your cards.", keywords: "quiz interview resume private answers questions share cards", aliases: ["21 questions", "twenty one questions", "resume quiz"], audience: "public", group: "apps", path: "/share/experiences/twenty-one-questions", icon: "tool" },
+        { name: "Try a completed PDF", deviceApp: "paperwork", description: "Open a filled garden form in Paperwork, change a field and save a copy.", keywords: "form pdf worked example garden sample paperwork checkbox signature", aliases: ["completed pdf", "sample pdf", "garden form"], audience: "public", group: "apps", href: "https://paperwork.loftwah.com/?sample=completed", icon: "tool" },
+        { name: "Play Dock Drop", deviceApp: "dock-drop", description: "Stack cargo on a barge with a tap or the space bar.", keywords: "one tap game arcade cargo stack ice run harbour", aliases: ["dock drop", "play a game", "tower stack", "ice run"], audience: "public", group: "apps", href: "https://composer-dock-drop.loftwah.workers.dev/", icon: "tool" },
+        { name: "Remix Dock Drop", description: "Change the title, motion and rules, then play your version.", keywords: "create game configure port ice tune rules speed own", aliases: ["remix a game", "make a game", "remix dock drop"], audience: "public", group: "apps", path: "/init/dock-drop", icon: "tool" },
+        { name: "Leave Loftwah a message", description: "Text only, up to 160 characters. Loftwah reviews the note. Leave out links and contact details.", keywords: "guestbook leave send write note message loftwah", aliases: ["leave a message", "sign the guestbook", "send a note"], audience: "public", group: "apps", path: "/leave-a-message", icon: "tool" },
+        { name: "Try reviewing messages", description: "Approve a sample message, feature it on a profile and hide it again.", keywords: "guestbook review sample messages approve owner demo", aliases: ["review messages", "guestbook demo", "approve a message"], audience: "public", group: "apps", path: "/demo/connected-apps", icon: "tool" },
+        { name: "Make a profile card", deviceApp: "launch-kit", description: "Create a card in Launch Kit or reopen a saved ZIP to recover the PNG.", keywords: "profile card launch kit avatar photo picture reopen saved zip png recover", aliases: ["profile card", "make a profile card"], audience: "public", group: "apps", href: "https://composer-launch-kit.loftwah.workers.dev/profile.html", icon: "tool" },
+        { name: "Learn to draw in LDraw", description: "Follow the guide to draw, edit and save a diagram.", keywords: "ldraw drawing guide tutorial diagram save export", aliases: ["drawing guide", "ldraw guide"], audience: "public", group: "apps", href: "https://ldraw.loftwah.com/guide/", icon: "tool" },
         { name: "Here / there", description: "Collect photos and messages, then choose what to publish.", keywords: "photo photos guestbook contribute postcard approve moderation gallery", aliases: ["guestbook", "photos", "postcards", "publish"], audience: "public", group: "apps", path: "/guestbook/", image: "apps/herethere-small-20261018.webp", catalogue: "guestbook" },
         { name: "Linkarooie", description: "Arrange your links and approved photos into a page you control.", keywords: "profile curate collection favourites favorites showcase links publish share", aliases: ["profile", "links", "publish", "share"], audience: "public", group: "apps", path: "/showcase/", image: "apps/linkarooie-small-20261018.webp", catalogue: "showcase" },
         { name: "Hello World", description: "Prove a small first application can build and deploy.", keywords: "hello deploy deployment reference first app", aliases: ["hello", "first app", "deploy"], audience: "public", group: "apps", href: "https://ready.loftwah.com/", image: "apps/hello-small-20261018.webp", catalogue: "hello" },
@@ -118,6 +145,7 @@
         { name: "CMS, cloud, commerce and email guide", description: "Choose the services your app needs.", keywords: "cloudflare emdash shop mail guide services", audience: "public", group: "more", path: "/guide", icon: "book" },
         { name: "Decision Explorer", description: "Explore how your app could work before committing.", keywords: "decisions options explore path", audience: "public", group: "more", path: "/explore", icon: "stacks" },
         { name: "Analytics & reports", description: "Inspect recorded actions and share a finding.", keywords: "analytics counts visits report story share activity", audience: "public", group: "more", path: "/activity", icon: "chart" },
+        { name: "Portfolio report kits", description: "Choose a public project report and take its cards, caption and source record.", keywords: "portfolio analytics public project report share kit card metrics loftwahfm", aliases: ["portfolio analytics", "portfolio reports", "portfolio report kits", "report share kit"], audience: "public", group: "more", path: "/activity/portfolio", icon: "chart" },
         { name: "Documentation", description: "Read the product, source and operator guides.", keywords: "docs help reference guides", audience: "public", group: "more", path: "/docs", icon: "book" },
         { name: "Agent role packs", description: "Choose a role and copy its complete instructions.", keywords: "roles agents job contracts prompts", audience: "public", group: "more", path: "/roles", icon: "book" },
         { name: "Creator stacks guide", description: "Explore working creator setups and what they keep.", keywords: "creator stacks studio setups explainer", audience: "public", group: "more", path: "/studio", icon: "stacks" },
@@ -147,9 +175,10 @@
         if (!words.length)
             return 0;
         const label = searchable(name);
-        const alias = searchable(aliases);
+        const alias = searchable(aliases.join(" "));
         const text = searchable(description + " " + keywords);
-        let score = 0;
+        const phrase = words.join(" ");
+        let score = label === phrase ? 150 : aliases.some(value => searchWords(value).join(" ") === phrase) ? 1 : 0;
         for (const word of words) {
             if (label === word)
                 score += 120;
@@ -169,7 +198,7 @@
         return score;
     }
     function scoreDestination(item, words) {
-        return scoreText(item.name, item.description, item.keywords, (item.aliases ?? []).join(" "), words);
+        return scoreText(item.name, item.description, item.keywords, item.aliases ?? [], words);
     }
     function visibleDestinations(items, audience) {
         return items.filter(item => audience === "member" || item.audience === "public");
@@ -209,6 +238,8 @@
             entry.dataset.ownerOnly = "";
         if (item.catalogue)
             entry.dataset.catalogue = item.catalogue;
+        if (item.playApp)
+            entry.dataset.playApp = "";
         entry.dataset.keywords = [item.keywords, ...(item.aliases ?? [])].join(" ");
         const link = document.createElement("a");
         link.href = resolveHref(item);
@@ -230,12 +261,24 @@
         const detail = document.createElement("small");
         detail.textContent = description;
         copy.append(document.createTextNode(item.name), detail);
+        // The shared app-support note stays non-interactive text: it never becomes
+        // a second link or a control, so search, arrow keys and focus are unchanged.
+        const deviceApp = item.catalogue ?? item.deviceApp;
+        if (deviceApp && dialog?.hasAttribute("data-app-names")) {
+            const deviceNote = document.createElement("small");
+            deviceNote.className = "launcher-device";
+            deviceNote.textContent = dialog?.getAttribute(`data-launcher-device-${deviceApp}`)
+                ?? "Device support not checked yet";
+            if (deviceNote.textContent === "Device support not checked yet")
+                deviceNote.dataset.unverified = "";
+            copy.append(deviceNote);
+        }
         link.append(copy);
         const go = icon(["M5 12h14M14 7l5 5-5 5"]);
         go.classList.add("launcher-go");
         link.append(go);
         entry.append(link);
-        rows.push({ entry, group: item.group, name: item.name, description, keywords: entry.dataset.keywords ?? "", aliases: (item.aliases ?? []).join(" "), order: rows.length, score: 0 });
+        rows.push({ entry, group: item.group, name: item.name, description, keywords: entry.dataset.keywords ?? "", aliases: item.aliases ?? [], order: rows.length, score: 0 });
         bindRow(entry);
         return entry;
     }
@@ -266,8 +309,10 @@
     function localRow(entry, group) {
         normaliseAuthored(entry);
         entry.dataset.launcherGroup = group;
-        const text = (entry.textContent ?? "").replace(/\s+/g, " ").trim();
-        rows.push({ entry, group, name: text, description: text, keywords: entry.dataset.keywords ?? "", aliases: "", order: rows.length, score: 0 });
+        const copy = entry.querySelector("a > span:not(.task-icon)");
+        const name = copy?.firstChild?.textContent?.trim() ?? "";
+        const description = copy?.querySelector("small")?.textContent ?? "";
+        rows.push({ entry, group, name, description, keywords: entry.dataset.keywords ?? "", aliases: [], order: rows.length, score: 0 });
         bindRow(entry);
     }
     // Authored destinations from independent shells are kept: their hrefs and
@@ -275,6 +320,9 @@
     // registry above is its only source. Legacy duplicates are removed.
     const authored = [...dialog.querySelectorAll("[data-destination]")];
     const localHrefs = new Set();
+    // Standalone and reference installations own their profile and guestbook
+    // URLs. A second row with the operator’s URL would open the wrong collection.
+    const localCatalogues = new Set();
     for (const entry of authored) {
         const local = entry.dataset.localLauncherGroup;
         const pinned = entry.hasAttribute("data-launcher-pin");
@@ -288,6 +336,8 @@
             const href = entry.querySelector("a")?.href;
             if (href)
                 localHrefs.add(href);
+            if (href && local === "apps" && entry.dataset.catalogue)
+                localCatalogues.add(entry.dataset.catalogue);
             localRow(entry, local === "apps" ? "apps" : local === "local" ? "local" : "more");
         }
         else
@@ -295,7 +345,7 @@
     }
     if (list) {
         for (const item of visibleDestinations(destinations, viewer)) {
-            if (localHrefs.has(resolveHref(item)))
+            if (localHrefs.has(resolveHref(item)) || (item.catalogue && localCatalogues.has(item.catalogue)))
                 continue;
             destinationRow(item);
         }
@@ -375,48 +425,93 @@
         const rank = (group) => group === "recents" ? -1 : group === "local" ? 5 : groupOrder.indexOf(group);
         return b.score - a.score || rank(a.group) - rank(b.group) || a.order - b.order;
     }
-    function renderResultsLayout() {
-        if (!list)
-            return;
-        layout = "results";
-        list.replaceChildren(headingRow("Results", "results"));
-        const matches = rows.filter(row => !row.entry.hidden).sort(byScore);
-        for (const row of matches)
-            list.append(row.entry);
+    function appName(row) {
+        const id = row.entry.dataset.catalogue;
+        return id ? appNames[id] ?? row.name : row.entry.dataset.localLauncherGroup === "apps" || row.entry.hasAttribute("data-play-app") ? row.name : "";
     }
     function applyFilter() {
         const words = searchWords(search?.value ?? "");
         const query = words.length > 0;
+        const counts = { all: 0, apps: 0, projects: 0 };
         for (const row of rows) {
+            const app = appName(row);
+            const project = row.entry.hasAttribute("data-project") || row.entry.dataset.recentKind === "project";
+            if (app && app !== row.name) {
+                const copy = row.entry.querySelector("a > span:not(.task-icon)");
+                const detail = copy?.querySelector("small");
+                if (copy?.firstChild?.nodeType === Node.TEXT_NODE)
+                    copy.firstChild.textContent = scope === "apps" ? app : row.name;
+                if (detail && row.description.startsWith(app + ": ")) {
+                    const short = row.description.slice(app.length + 2);
+                    detail.textContent = scope === "apps" ? short[0].toUpperCase() + short.slice(1) : row.description;
+                }
+            }
             row.score = query ? scoreText(row.name, row.description, row.keywords, row.aliases, words) : 0;
-            row.entry.hidden = query && row.score < 0;
+            if (query && app)
+                row.score = Math.max(row.score, scoreText(app, row.description, row.keywords, row.aliases, words));
+            if (row.score >= 0) {
+                counts.all++;
+                if (app)
+                    counts.apps++;
+                if (project)
+                    counts.projects++;
+            }
+            row.entry.hidden = row.score < 0 || (scope === "apps" && !app) || (scope === "projects" && !project);
         }
-        if (query && layout !== "results")
-            renderResultsLayout();
-        else if (query) {
-            const matches = rows.filter(row => !row.entry.hidden).sort(byScore);
-            for (const row of matches)
-                list?.append(row.entry);
+        for (const button of filters) {
+            const key = button.dataset.scope;
+            button.setAttribute("aria-pressed", String(scope === key));
+            button.dataset.count = String(counts[key]);
+            button.setAttribute("aria-label", `${button.textContent} (${counts[key]})`);
+        }
+        if (query || scope !== "all") {
+            layout = "results";
+            const matches = rows.filter(row => !row.entry.hidden);
+            matches.sort(query ? byScore : (a, b) => a.order < 0 || b.order < 0
+                ? a.order - b.order : (appName(a) || a.name).localeCompare(appName(b) || b.name, "en"));
+            list?.replaceChildren(...matches.map(row => row.entry));
+            if (!filters.length && matches.length)
+                list?.prepend(headingRow("Results", "results"));
         }
         else if (layout !== "default")
             renderDefaultLayout();
         const summary = list?.querySelector(".launcher-more summary");
         if (summary)
             summary.textContent = `More shortcuts (${moreSummaryCount()})`;
-        const count = rows.filter(row => !row.entry.hidden).length;
-        const visible = visibleEntries();
-        select(visible[0] ?? null);
+        const count = counts[scope];
+        select(query ? visibleEntries()[0] ?? null : null);
         if (status)
             status.textContent = count
-                ? query
-                    ? `${count} ${count === 1 ? "result" : "results"}`
-                    : `${count} ${count === 1 ? "destination" : "destinations"}`
-                : "No matches. Try a task like “create site” or “check a link”.";
-        if (dialog)
+                ? `${count} ${count === 1 ? "result" : "results"}`
+                : counts.all ? "No matches in this group." : "No matches. Try another name or task.";
+        hasOtherMatches = !count && counts.all > 0;
+        if (reset) {
+            reset.hidden = count > 0;
+            reset.textContent = counts.all ? "Show all results" : "Clear search";
+        }
+        if (dialog) {
             dialog.dataset.empty = String(count === 0);
+            dialog.dataset.scope = scope;
+            dialog.toggleAttribute("data-browsing", !query && scope === "all");
+        }
         if (list)
             list.scrollTop = 0;
     }
+    for (const button of filters)
+        button.addEventListener("click", () => {
+            scope = button.dataset.scope ?? "all";
+            applyFilter();
+            if (matchMedia("(pointer: fine)").matches)
+                search?.focus();
+        });
+    reset?.addEventListener("click", () => {
+        if (hasOtherMatches)
+            scope = "all";
+        else if (search)
+            search.value = "";
+        applyFilter();
+        search?.focus();
+    });
     function recentsRow(kind, label, description, href) {
         const path = safePath(href);
         if (!path)
@@ -440,7 +535,7 @@
         go.classList.add("launcher-go");
         link.append(symbol, copy, go);
         entry.append(link);
-        rows.push({ entry, group: "recents", name: label, description, keywords: entry.dataset.keywords ?? "", aliases: "", order: -1000 + rows.length, score: 0 });
+        rows.push({ entry, group: "recents", name: label, description, keywords: entry.dataset.keywords ?? "", aliases: [], order: -1000 + rows.length, score: 0 });
         bindRow(entry);
         return entry;
     }
@@ -548,16 +643,18 @@
         entry.scrollIntoView({ block: "nearest" });
     }
     function markCurrent() {
-        if (dialog?.querySelector('[aria-current="page"]'))
+        if (!filters.length && rows.some(row => row.entry.querySelector('[aria-current="page"]')))
             return;
+        for (const { entry } of rows)
+            entry.querySelector('[aria-current="page"]')?.removeAttribute("aria-current");
         const path = (value) => value.replace(/\/$/, "") || "/";
         const here = new URL(location.href);
-        for (const entry of dialog?.querySelectorAll("li[data-destination]") ?? []) {
+        for (const { entry } of rows) {
             const link = entry.querySelector("a");
             if (!link)
                 continue;
             const target = new URL(link.href, location.href);
-            if (target.origin === here.origin && path(target.pathname) === path(here.pathname)) {
+            if (target.origin === here.origin && path(target.pathname) === path(here.pathname) && target.hash === here.hash) {
                 link.setAttribute("aria-current", "page");
                 break;
             }
@@ -578,11 +675,18 @@
     const all = dialog.querySelector(".launcher-all") ?? document.createElement("a");
     all.className = "launcher-all";
     all.href = new URL("apps", composerHome).href;
-    all.replaceChildren(document.createTextNode("All apps"), icon(["M7 17L17 7M7 7h10v10"]));
+    all.replaceChildren(document.createTextNode(filters.length ? "App library" : "All apps"), icon(["M7 17L17 7M7 7h10v10"]));
     footer.append(keys, all);
+    if (filters.length && rows.some(row => row.entry.querySelector("[data-unverified]"))) {
+        const note = document.createElement("small");
+        note.className = "launcher-support";
+        note.textContent = "Device support is unverified unless listed.";
+        footer.prepend(note);
+    }
     dialog.append(footer);
     if (search) {
-        search.placeholder = "Create, edit, check, publish…";
+        if (!search.placeholder)
+            search.placeholder = "Search by name or task";
         search.spellcheck = false;
         search.setAttribute("aria-describedby", keys.id);
     }
@@ -603,6 +707,7 @@
         const height = viewport?.height ?? window.innerHeight;
         const width = viewport?.width ?? window.innerWidth;
         const inset = 12;
+        dialog.toggleAttribute("data-compact", height < 490);
         const usableHeight = Math.max(0, Math.min(700, height - inset * 2));
         dialog.style.setProperty("--launcher-height", `${usableHeight}px`);
         dialog.style.setProperty("--launcher-width", `${Math.max(0, width - inset * 2)}px`);
@@ -648,8 +753,9 @@
         fit();
         if (search)
             search.value = "";
-        applyFilter();
+        scope = filters.length && !siteSearch && !focusSearch ? "apps" : "all";
         markCurrent();
+        applyFilter();
         dialog.showModal();
         trigger?.setAttribute("aria-expanded", "true");
         (focusSearch ? search : closeButton)?.focus({ preventScroll: true });
@@ -660,7 +766,7 @@
         if (dialog?.open)
             dialog.close();
     }
-    trigger.addEventListener("click", () => open(false, trigger));
+    trigger.addEventListener("click", () => open(siteSearch && matchMedia("(pointer: fine)").matches, trigger));
     closeButton?.addEventListener("click", close);
     dialog.addEventListener("close", () => {
         unlockPage();
@@ -688,14 +794,32 @@
             close();
             return;
         }
-        if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+        const horizontal = (event.key === "ArrowRight" || event.key === "ArrowLeft") &&
+            event.target instanceof Element && event.target.closest("[data-destination]");
+        if (horizontal || event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
             if ((event.key === "Home" || event.key === "End") && event.target === search)
                 return;
             const visible = visibleEntries();
             if (!visible.length)
                 return;
             const current = visible.findIndex(entry => entry.contains(document.activeElement));
-            const index = event.key === "Home" ? 0 : event.key === "End" ? visible.length - 1 : event.key === "ArrowDown" ? (current + 1) % visible.length : (current <= 0 ? visible.length - 1 : current - 1);
+            const forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+            let index = forward ? (current + 1) % visible.length : (current <= 0 ? visible.length - 1 : current - 1);
+            if (event.key === "Home")
+                index = 0;
+            else if (event.key === "End")
+                index = visible.length - 1;
+            else if (!horizontal && current >= 0 && list && getComputedStyle(list).display === "grid") {
+                // Move to the closest column on the adjacent line, even across section headings.
+                const origin = visible[current];
+                const nextLine = visible.filter(item => forward ? item.offsetTop > origin.offsetTop : item.offsetTop < origin.offsetTop);
+                const top = (forward ? nextLine[0] : nextLine.at(-1))?.offsetTop;
+                const candidates = nextLine.filter(item => item.offsetTop === top);
+                const distance = (item) => Math.abs(item.offsetLeft - origin.offsetLeft);
+                const target = candidates.sort((a, b) => distance(a) - distance(b))[0];
+                if (target)
+                    index = visible.indexOf(target);
+            }
             event.preventDefault();
             select(visible[index], true);
             return;

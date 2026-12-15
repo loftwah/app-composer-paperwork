@@ -134,7 +134,7 @@ const owned = createOwnedCleanup(teardown, {
 });
 owned.install();
 // The local launcher is app-owned markup plus a reviewed shared controller. Check
-// the actual Apps menu on the real page: one searched LDraw result, its local
+// the actual Apps menu on the real page: the LDraw app and its guide, its local
 // tile, its destination and the documented keyboard paths, without navigating.
 async function checkLdrawAppsMenu(page, label, open) {
   const dialog = page.locator("#app-navigation");
@@ -145,14 +145,29 @@ async function checkLdrawAppsMenu(page, label, open) {
     true,
     label + ": the Apps menu opens",
   );
+  for (const [query,href] of [
+    ["Play","https://composer.loftwah.com/play"],
+    ["Spin","https://spin.loftwah.com/"],
+    ["Top Nine","https://composer.loftwah.com/top-nine"],
+    ["Media Studio","https://composer.loftwah.com/media-studio"],
+  ]) {
+    await search.fill(query);
+    const destination = dialog.locator('[data-destination]:visible a[href="'+href+'"]');
+    assert.equal(await destination.count(),1,label+" "+query+" destination");
+    assert(await destination.isVisible());
+  }
   await search.fill("LDraw");
   const rows = dialog.locator(
     '[data-destination][data-launcher-group="apps"]:not([hidden])',
   );
   assert.equal(
     await rows.count(),
-    1,
-    label + ": searching LDraw returns exactly one app row",
+    3,
+    label + ": searching LDraw returns the app, samples and guide",
+  );
+  assert.deepEqual(
+    await rows.locator("a").evaluateAll(items => items.map(item=>item.href).sort()),
+    ["https://ldraw.loftwah.com/", "https://ldraw.loftwah.com/#examples", "https://ldraw.loftwah.com/guide/"],
   );
   const row = rows.first();
   const link = row.locator("a");
@@ -162,7 +177,7 @@ async function checkLdrawAppsMenu(page, label, open) {
     label + ": LDraw links to its own application",
   );
   const tile = row.locator("img");
-  const tilePath = "/brand/apps/ldraw-tile-fa7a2ab6171c-010cfbd2-r2-96.webp";
+  const tilePath = "/brand/apps/ldraw-mark-03fbc34fa9f7.svg";
   assert.equal(
     await tile.getAttribute("src"),
     new URL(tilePath, page.url()).href,
@@ -180,7 +195,7 @@ async function checkLdrawAppsMenu(page, label, open) {
   );
   assert.equal(
     (await dialog.locator('[role="status"]').textContent()).trim(),
-    "1 result",
+    "3 results",
   );
   // Arrow keys select the visible result; ordinary typing returns to search.
   await dialog.locator("[data-close-apps]").focus();
@@ -214,8 +229,8 @@ async function checkLdrawAppsMenu(page, label, open) {
   );
   return {
     search: "LDraw",
-    visible_app_rows: 1,
-    status: "1 result",
+    visible_app_rows: 3,
+    status: "3 results",
     href: "https://ldraw.loftwah.com/",
     tile: decoded,
     keyboard: "ArrowDown selects, typing returns to search, Escape closes",
@@ -1506,7 +1521,7 @@ async function checkAll(browser, base) {
 
   // A prefix match would put page 10 in the results for page 1.
   const numbered = await PDFDocument.create();
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 100; i++) {
     const sheet = numbered.addPage();
     numbered.getForm().createTextField("Field " + i).addToPage(sheet);
   }
@@ -1524,6 +1539,18 @@ async function checkAll(browser, base) {
     assert.equal(await matches.count(), 1);
     assert.match(await matches.innerText(), /Page 1 · Blank/);
     receipt.checks.review_exact_page = "pass";
+    await review.locator("#review-pages").click();
+    const pages = review.locator("#pages-list button");
+    assert.equal(await pages.count(), 100);
+    await pages.first().locator("canvas").waitFor();
+    assert.equal(await pages.last().locator("canvas").count(),0);
+    await pages.last().focus();
+    await pages.last().locator("canvas").waitFor();
+    assert(await pages.locator("canvas").count()<40);
+    await review.keyboard.press("Enter");
+    await review.locator('#page[data-rendered="99"]').waitFor();
+    assert.equal(await pages.count(),0);
+    receipt.checks.lazy_page_previews = "pass";
   } finally {
     await review.close();
   }
@@ -1600,6 +1627,36 @@ async function checkFillForm(browser, base, width) {
     assert.equal(await email.inputValue(),"riverwatch@example.invalid");
     assert.equal(await modal.locator('input[value="InPerson"]').isChecked(),true);
     await act(page.locator("#fill-cancel"));
+    await act(page.locator("#review"));
+    await act(page.locator("#review-pages"));
+    const rows = page.locator("#pages-list button");
+    assert.equal(await rows.count(),4);
+    assert.match(await rows.first().innerText(),/9 fields/);
+    assert.match(await rows.last().innerText(),/No fields/);
+    await page.locator("#pages-list canvas").nth(3).waitFor();
+    assert(await page.locator("#pages-list").evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await capture(page,{path: output + "/pages-" + width + ".png"});
+    await act(rows.nth(2));
+    await page.locator('#page[data-rendered="2"]').waitFor();
+    await page.keyboard.press("k");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await page.locator('[data-kind="tick"]').waitFor();
+    await act(page.locator("#undo:visible, #undo-mobile:visible"));
+    assert.equal(await page.locator('[data-kind="tick"]').count(),0);
+    await act(page.locator("#redo:visible, #redo-mobile:visible"));
+    await act(page.locator("#more-actions"));
+    await act(page.locator("#browse-pages"));
+    assert.match(await rows.nth(2).innerText(),/1 mark/);
+    assert(await rows.nth(2).evaluate(el=>el===document.activeElement));
+    await act(rows.last());
+    await page.locator('#page[data-rendered="3"]').waitFor();
+    await act(page.locator("#more-actions"));
+    await act(page.locator("#browse-pages"));
+    await page.keyboard.press("Escape");
+    assert.equal(await rows.count(),0);
+    assert(await page.locator("#more-actions").evaluate(el=>el===document.activeElement));
+    receipt.checks["browse_pages_"+width]="pass";
     assert.deepEqual(leaks,[]);
     receipt.checks["large_form_"+width]={status:"pass",pickerHeights};
   } finally {
