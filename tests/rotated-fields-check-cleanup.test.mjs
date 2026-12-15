@@ -31,7 +31,9 @@ const fakeModule = (ready, close) => `
   const fs = require('node:fs');
   setInterval(() => {}, 1000); // keep the loop alive until signalled
   module.exports = {
-    chromium: { launch: async () => ({
+    chromium: { launch: async (options) => {
+      if (!options.args.includes("--mute-audio")) throw Error("Expected silent startup");
+      return ({
       newPage: async () => ({
         goto: async () => {
           fs.writeFileSync(${JSON.stringify(ready)}, 'goto');
@@ -39,14 +41,14 @@ const fakeModule = (ready, close) => `
         },
       }),
       close: async () => { ${close} },
-    }) },
+    }); } },
   };`;
 
 for (const [signal, code] of [
   ["SIGINT", 130],
   ["SIGTERM", 143],
 ]) {
-  test(`rotated-fields closes the browser, removes only its owned root and marks completion on ${signal}`, async (t) => {
+  test(`rotated-fields uses no temporary PDF root, closes the browser and marks completion on ${signal}`, async (t) => {
     const root = await mkdtemp(join(tmpdir(), "paperwork-rotated-signal-"));
     const ready = join(root, "ready");
     const closed = join(root, "closed");
@@ -83,6 +85,7 @@ for (const [signal, code] of [
     });
     const exited = once(child, "exit");
     await waitForFile(ready);
+    assert.deepEqual([...matchingRoots()].filter(name=>!before.has(name)), [], "no temporary PDF directory during the run");
     assert.equal(child.kill(signal), true, "signal reaches the owned process");
     const [exitCode, exitSignal] = await exited;
     assert.equal(exitSignal, null);
@@ -90,7 +93,7 @@ for (const [signal, code] of [
 
     assert.equal(await readFile(closed, "utf8"), "closed", "owned browser closed");
     const leftover = [...matchingRoots()].filter((name) => !before.has(name));
-    assert.deepEqual(leftover, [], "only this run's owned root was removed");
+    assert.deepEqual(leftover, [], "no temporary PDF root remains");
     assert.equal(
       await readFile(decoyFile, "utf8"),
       "unrelated work",
@@ -99,12 +102,12 @@ for (const [signal, code] of [
     assert.deepEqual(
       JSON.parse(await readFile(completion, "utf8")),
       { version: 1, generation: "test", cleanup: "complete" },
-      "completion marker follows a successful close and exact root removal",
+      "completion marker follows a successful close",
     );
   });
 }
 
-test("rotated-fields still removes its owned root but withholds completion when the close fails", async (t) => {
+test("rotated-fields uses no temporary root and withholds completion when the close fails", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "paperwork-rotated-closefail-"));
   const ready = join(root, "ready");
   const completion = join(root, "completion.json");
@@ -136,7 +139,7 @@ test("rotated-fields still removes its owned root but withholds completion when 
   assert.deepEqual(
     [...matchingRoots()].filter((name) => !before.has(name)),
     [],
-    "the owned root is removed even when the close fails",
+    "no temporary root exists when the close fails",
   );
   await assert.rejects(
     readFile(completion, "utf8"),

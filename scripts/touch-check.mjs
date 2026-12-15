@@ -40,6 +40,7 @@ owned.install();
 
 try {
   pendingLaunch = chromium.launch({
+    args: ["--mute-audio"],
     headless: true,
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }

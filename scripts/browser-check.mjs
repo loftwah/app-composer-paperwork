@@ -1506,6 +1506,7 @@ try {
   // This module owns SIGINT/SIGTERM teardown for both browser engines.
   const launchOptions = { headless: true, handleSIGINT: false, handleSIGTERM: false };
   const browser = await launchBrowser(chromium, {
+    args: ["--mute-audio"],
     ...launchOptions,
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }

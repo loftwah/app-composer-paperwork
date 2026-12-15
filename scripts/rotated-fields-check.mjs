@@ -7,23 +7,19 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import {
   readFileSync,
   writeFileSync,
-  mkdtempSync,
-  rmSync,
   mkdirSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { createOwnedCleanup } from "./lib/owned-cleanup.mjs";
 
 const output = process.env.PAPERWORK_EVIDENCE || "output/rotated-fields";
 mkdirSync(output, { recursive: true });
-const ownedRoot = mkdtempSync(path.join(tmpdir(), "paperwork-rotated-fields-"));
 
 // Track the launch so a signal arriving mid-launch still owns the browser that
 // resolves from it. Handlers are installed before launch: Node's default
 // SIGINT/SIGTERM exit skips `finally` and would strand the browser and the
-// temporary PDF variants this run created.
+// browser downloads associated with the run.
 let browser;
 let pendingLaunch;
 const teardown = async () => {
@@ -43,16 +39,10 @@ const teardown = async () => {
       failures.push(error);
     }
   }
-  // Remove the exact root allocated for this run.
-  try {
-    rmSync(ownedRoot, { recursive: true, force: true });
-  } catch (error) {
-    failures.push(error);
-  }
   if (failures.length)
     throw new AggregateError(failures, "Rotated-fields cleanup failed");
   // The validation completion marker is written only after the owned browser
-  // closed and the owned root was removed, on normal exit, errors and signals.
+  // closed on normal exit, errors and signals.
   if (process.env.LOFTWAH_VALIDATION_COMPLETION)
     writeFileSync(
       process.env.LOFTWAH_VALIDATION_COMPLETION,
@@ -68,6 +58,7 @@ owned.install();
 
 try {
   pendingLaunch = chromium.launch({
+    args: ["--mute-audio"],
     headless: true,
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }
@@ -95,14 +86,22 @@ try {
     for (const x of [50, 280])
       repeat.addToPage(sheet, { x, y: 35, width: 180, height: 18 });
     sheet.setRotation(degrees(angle));
-    const bytes = await source.save(),
-      file = path.join(ownedRoot, "widgets-" + angle + ".pdf");
-    writeFileSync(file, bytes);
+    // Playwright accepts a buffer directly. No temporary variant can be
+    // stranded by an abrupt process exit while the user is testing a PDF.
+    const bytes = await source.save();
     const task = getDocument({ data: bytes.slice() });
-    const pdf = await task.promise;
-    const viewport = (await pdf.getPage(1)).getViewport({ scale: 1 });
-    await task.destroy();
-    await page.locator("#pdf-file").setInputFiles(file);
+    let viewport;
+    try {
+      const pdf = await task.promise;
+      viewport = (await pdf.getPage(1)).getViewport({ scale: 1 });
+    } finally {
+      await task.destroy();
+    }
+    await page.locator("#pdf-file").setInputFiles({
+      name: `widgets-${angle}.pdf`,
+      mimeType: "application/pdf",
+      buffer: Buffer.from(bytes),
+    });
     await page.waitForFunction(name =>
       document.querySelector('#filename').textContent === name &&
       document.querySelector('#page').getAttribute('aria-busy') === 'false' &&

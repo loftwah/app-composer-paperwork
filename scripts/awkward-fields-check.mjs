@@ -130,6 +130,7 @@ try {
   base = `http://127.0.0.1:${server.address().port}`;
   receipt.url = base;
   pendingLaunch = chromium.launch({
+    args: ["--mute-audio"],
     headless: true,
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }

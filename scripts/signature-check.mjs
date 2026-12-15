@@ -941,6 +941,7 @@ try {
   const localOrigin = `http://127.0.0.1:${server.address().port}`;
   origin = process.env.PAPERWORK_ORIGIN || localOrigin;
   pendingLaunch = chromium.launch({
+    args: ["--mute-audio"],
     headless: true,
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }
