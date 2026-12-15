@@ -1393,6 +1393,15 @@ async function checkAll(browser, base) {
     "paperwork-lab-interactive-mixed.pdf",
   );
   await phone.locator('[data-field="full_name"]').fill("Phone Example");
+  // The save tap must also commit the focused field. A separate blur masks
+  // a WebKit regression where the first tap never dispatches a click.
+  const [directDownload] = await Promise.all([
+    phone.waitForEvent("download"),
+    phone.locator("#save").tap(),
+  ]);
+  const directPdf = await PDFDocument.load(readFileSync(await directDownload.path()));
+  assert.equal(directPdf.getForm().getTextField("full_name").getText(), "Phone Example");
+  receipt.checks.webkit_focused_field_export = "pass";
   await phone.locator("#page-number").selectOption({ value: "1" });
   await phone.waitForFunction(
     () => document.querySelector("#page").dataset.rendered === "1",

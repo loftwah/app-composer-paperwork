@@ -170,7 +170,11 @@ function syncChrome() {
   else completed.href = outputUrl;
   button("properties").disabled = !doc || busy;
   updateBlankFields();
-  button("save").textContent = busy && doc ? "Preparing…" : "Save PDF";
+  // Keep the pressed text node intact while a field blurs between down and up.
+  // WebKit can otherwise drop the click that starts the download.
+  const saveLabel = busy && doc ? "Preparing…" : "Save PDF";
+  if (button("save").textContent !== saveLabel)
+    button("save").textContent = saveLabel;
   const kind = busy
     ? "preparing"
     : failed
