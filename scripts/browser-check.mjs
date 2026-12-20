@@ -1358,10 +1358,11 @@ async function checkAll(browser, base) {
     ...(process.env.PLAYWRIGHT_WEBKIT
       ? { executablePath: process.env.PLAYWRIGHT_WEBKIT }
       : {}),
-    // This module owns SIGINT/SIGTERM teardown. Playwright's default handlers
+    // This module owns SIGINT/SIGTERM/SIGHUP teardown. Playwright's default handlers
     // would close the browser and exit before our cleanup wrote the receipt.
     handleSIGINT: false,
     handleSIGTERM: false,
+    handleSIGHUP: false,
   });
   const mobileContext = await mobile.newContext({
     viewport: { width: 390, height: 844 },
@@ -1767,8 +1768,13 @@ try {
   receipt.source_sha = execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim();
-  // This module owns SIGINT/SIGTERM teardown for both browser engines.
-  const launchOptions = { headless: true, handleSIGINT: false, handleSIGTERM: false };
+  // This module owns SIGINT/SIGTERM/SIGHUP teardown for both browser engines.
+  const launchOptions = {
+    headless: true,
+    handleSIGINT: false,
+    handleSIGTERM: false,
+    handleSIGHUP: false,
+  };
   const browser = await launchBrowser(chromium, {
     args: ["--mute-audio"],
     ...launchOptions,

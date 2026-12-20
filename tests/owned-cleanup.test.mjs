@@ -45,6 +45,7 @@ test("teardown is idempotent, balanced and failures stay visible", async () => {
 for (const [signal, code] of [
   ["SIGINT", 130],
   ["SIGTERM", 143],
+  ["SIGHUP", 129],
 ]) {
   test(`${signal} drains once, ignores repeats and preserves the exit code`, async (t) => {
     const root = await mkdtemp(join(tmpdir(), "paperwork-owned-cleanup-"));

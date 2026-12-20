@@ -67,7 +67,7 @@ const server = createServer((request, response) => {
 });
 
 // The browser and this local server belong to this run. Node's default
-// SIGINT/SIGTERM exit skips `finally`, so install bounded handlers before either
+// SIGINT/SIGTERM/SIGHUP exit skips `finally`, so install bounded handlers before either
 // is started; Playwright's own signal handlers are disabled on launch below so
 // they cannot close the browser before this cleanup runs.
 let browser;
@@ -1004,10 +1004,11 @@ try {
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }
       : { channel: "chrome" }),
-    // This module owns SIGINT/SIGTERM teardown; Playwright's default handlers
+    // This module owns SIGINT/SIGTERM/SIGHUP teardown; Playwright's default handlers
     // would close the browser and exit before our cleanup ran.
     handleSIGINT: false,
     handleSIGTERM: false,
+    handleSIGHUP: false,
   });
   browser = await pendingLaunch;
   pendingLaunch = undefined;

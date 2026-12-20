@@ -1,3 +1,5 @@
+import { capture } from "./lib/capture.mjs";
+import { withCheckBrowser } from "./lib/check-browser.mjs";
 import { chromium, webkit } from "playwright";
 import { PDFDocument } from "pdf-lib";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -25,8 +27,7 @@ for (const [engine, width] of [
   [chromium, 320],
 ]) {
   const mobile = width < 700;
-  const browser = await engine.launch();
-  try {
+  await withCheckBrowser(engine, async (browser) => {
     const page = await browser.newPage({
       viewport: { width, height: mobile ? 800 : 900 },
       hasTouch: mobile,
@@ -37,15 +38,14 @@ for (const [engine, width] of [
     page.setDefaultTimeout(7000);
     const click = (id) => (mobile ? page.tap(id) : page.click(id));
     const shot = (name) =>
-      page.screenshot({ path: out + "/" + width + "-" + name + ".png" });
+      capture(page, { path: out + "/" + width + "-" + name + ".png" });
     const download = async (name, control = "#sheet-save") => {
       const [file] = await Promise.all([
         page.waitForEvent("download"),
         click(control),
       ]);
-      const path = out + "/" + width + "-" + name + ".pdf";
-      await file.saveAs(path);
-      return PDFDocument.load(readFileSync(path));
+      assert.match(file.suggestedFilename(), /[.]pdf$/i, name);
+      return PDFDocument.load(readFileSync(await file.path()));
     };
     await page.goto(base);
     await shot("start");
@@ -235,7 +235,5 @@ for (const [engine, width] of [
     await click("#organiser-close");
     assert.deepEqual(errors, []);
     console.log(width, "passed");
-  } finally {
-    await browser.close();
-  }
+  });
 }

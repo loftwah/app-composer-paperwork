@@ -10,7 +10,7 @@ mkdirSync(output, { recursive: true });
 
 // Track the launch so a signal arriving mid-launch still owns the browser that
 // resolves from it. The handlers are installed before launch: Node's default
-// SIGINT/SIGTERM exit skips `finally` and would strand the session.
+// SIGINT/SIGTERM/SIGHUP exit skips `finally` and would strand the session.
 let browser;
 let pendingLaunch;
 const teardown = async () => {
@@ -45,10 +45,11 @@ try {
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }
       : { channel: "chrome" }),
-    // This module owns SIGINT/SIGTERM teardown; Playwright's default handlers
+    // This module owns SIGINT/SIGTERM/SIGHUP teardown; Playwright's default handlers
     // would close the browser and exit before our cleanup ran.
     handleSIGINT: false,
     handleSIGTERM: false,
+    handleSIGHUP: false,
   });
   browser = await pendingLaunch;
   pendingLaunch = undefined;

@@ -1,13 +1,15 @@
 // Bounded, idempotent teardown for task-owned ephemeral browser checks.
 // The proven `finally` path still handles normal completion and thrown errors.
-// SIGINT/SIGTERM are different: Node's default handler exits the process
+// SIGINT/SIGTERM/SIGHUP are different: Node's default handler exits the process
 // immediately, so no JavaScript `finally` runs and owned browsers/listeners/
 // evidence files survive. Install a narrow handler that drains the same
 // teardown once, then exits with the conventional code. No global kills or
 // broad cleanup.
 
-const EXIT_CODES = { SIGINT: 130, SIGTERM: 143 };
-const DEFAULT_TIMEOUT_MS = 5_000;
+const EXIT_CODES = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
+// Playwright may spend up to 30 seconds in an already pending launch.
+// Give that launch time to settle before ending the interrupted parent.
+const DEFAULT_TIMEOUT_MS = 45_000;
 
 export function createOwnedCleanup(
   teardown,

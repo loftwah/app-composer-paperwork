@@ -1,3 +1,5 @@
+import { capture } from "./lib/capture.mjs";
+import { withCheckBrowser } from "./lib/check-browser.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 import { chromium, webkit } from "playwright";
@@ -29,8 +31,7 @@ const buffer = Buffer.from(await doc.save());
 
 for (const engine of [chromium, webkit]) {
   const phone = engine === webkit;
-  const browser = await engine.launch();
-  try {
+  await withCheckBrowser(engine, async (browser) => {
     const page = await browser.newPage({
       viewport: { width: phone ? 390 : 1320, height: 844 },
       isMobile: phone,
@@ -46,13 +47,11 @@ for (const engine of [chromium, webkit]) {
       await click("#more-actions");
       await click(selector);
     };
-    await page
-      .locator("#pdf-file")
-      .setInputFiles({
-        name: "reader.pdf",
-        mimeType: "application/pdf",
-        buffer,
-      });
+    await page.locator("#pdf-file").setInputFiles({
+      name: "reader.pdf",
+      mimeType: "application/pdf",
+      buffer,
+    });
     await page.waitForSelector('#page[data-rendered="0"]');
     if (phone) await more("#find");
     else await page.keyboard.press("Control+f");
@@ -67,11 +66,11 @@ for (const engine of [chromium, webkit]) {
     await page.waitForFunction(() =>
       document.querySelector("#find-count").textContent.includes("3 matches"),
     );
-    await page.screenshot({ path: out + "/" + engine.name() + ".png" });
+    await capture(page, { path: out + "/" + engine.name() + ".png" });
     await click("#find-list button:first-child");
     await page.waitForSelector("#find-layer span");
     assert.equal(await page.inputValue("#page-number"), "2");
-    await page.screenshot({ path: out + "/" + engine.name() + "-hit.png" });
+    await capture(page, { path: out + "/" + engine.name() + "-hit.png" });
     await click("#next");
     await page.waitForSelector('#page[data-rendered="3"]');
     assert.equal(await page.locator("#find-layer span").count(), 0);
@@ -96,7 +95,5 @@ for (const engine of [chromium, webkit]) {
     assert.match(await page.innerText("body"), /Changes not downloaded/);
     assert.deepEqual(errors, []);
     console.log(engine.name(), "passed");
-  } finally {
-    await browser.close();
-  }
+  });
 }
