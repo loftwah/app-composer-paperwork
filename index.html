@@ -32,6 +32,7 @@
       <a class="wordmark" href="/" aria-label="Paperwork home"
         ><img src="/icon.svg" width="28" height="28" alt="" /><span id="app-title">Paperwork</span></a
       >
+      <button id="read" aria-haspopup="dialog" title="Scroll through your PDF with your edits">Read</button>
       <button id="quick-find" class="icon-button" aria-label="Find text and bookmarks" title="Find text and bookmarks (Ctrl/⌘ F)" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
       <div class="document-meta">
         <span id="filename" class="filename">Your PDF</span>
@@ -695,6 +696,27 @@
       <p>Drag over the whole detail. Leave a margin and check every page before sharing. Only the new copy will be redacted.</p>
       <div id="mask-stage"></div>
       <div class="sheet-tools"><button id="mask-undo">Undo box</button><button id="mask-apply" class="primary">Apply boxes</button></div>
+    </dialog>
+    <dialog id="reader" aria-label="Read PDF">
+      <header>
+        <button id="reading-close" autofocus>Close</button>
+        <strong id="reading-name"></strong>
+        <div id="reading-bar">
+          <select id="reading-position" aria-label="Jump to page"></select>
+          <button id="reading-find">Find</button>
+          <div class="reading-zoom">
+            <button id="reading-minus" aria-label="Zoom out">−</button>
+            <button id="reading-fit" title="Fit page width">Fit</button>
+            <button id="reading-plus" aria-label="Zoom in">+</button>
+          </div>
+          <button id="reading-edit" class="primary">Edit this page</button>
+        </div>
+      </header>
+      <div id="reading-status" role="status"></div>
+      <div class="reading-body">
+        <nav id="reading-rail" aria-label="Page thumbnails"></nav>
+        <div id="reading-pages" tabindex="0" aria-label="Continuous pages"></div>
+      </div>
     </dialog>
     <dialog id="find-dialog" aria-labelledby="find-title">
       <header>

@@ -1,3 +1,4 @@
+import { readDocument } from "./reader.ts";
 import { TextLayer } from "pdfjs-dist";
 import { organise, unsavedPages } from "./organiser.ts";
 import { findDialog } from "./find.ts";
@@ -181,7 +182,7 @@ function syncChrome() {
   if (completed.hidden) completed.removeAttribute("href");
   else completed.href = outputUrl;
   button("start-pages").disabled = busy;
-  button("organise").disabled = button("quick-find").disabled = !doc || busy;
+  button("read").disabled = button("organise").disabled = button("quick-find").disabled = !doc || busy;
   button("find").disabled = button("page-png").disabled = !doc || busy;
   button("properties").disabled = !doc || busy;
   button("browse-pages").hidden = button("review-pages").hidden = !doc || doc.viewports.length < 2;
@@ -2851,6 +2852,24 @@ button("highlight-copy").onclick = () => {
   drawAdditions();
   updateHistory();
 };
+button("read").onclick = () => {
+  if (!doc || busy || $("page").inert) return;
+  closeSignaturePicker();
+  finishText();
+  settleField();
+  const workspace = $("workspace"),
+    source = doc;
+  const part = workspace.scrollTop / $("page").offsetHeight;
+  readDocument(source, clone(state), pageIndex, part, async (index, offset) => {
+    if (doc !== source) return;
+    selected = "";
+    setTool("select");
+    if (pageIndex !== index) await changePage(index);
+    if (doc !== source || pageIndex !== index || $("page").inert) return;
+    workspace.scrollTop = offset * $("page").offsetHeight;
+    $("page").focus({ preventScroll: true });
+  });
+};
 button("organise").onclick = () => {
   if (!doc || busy) return;
   finishText();
@@ -3070,7 +3089,7 @@ window.onbeforeunload = (event) => {
   }
 };
 window.addEventListener("keydown", (event) => {
-  if ($<HTMLDialogElement>("organiser").open || $<HTMLDialogElement>("find-dialog").open || pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
+  if ($<HTMLDialogElement>("reader").open || $<HTMLDialogElement>("organiser").open || $<HTMLDialogElement>("find-dialog").open || pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())

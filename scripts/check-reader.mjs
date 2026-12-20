@@ -53,8 +53,52 @@ for (const engine of [chromium, webkit]) {
       buffer,
     });
     await page.waitForSelector('#page[data-rendered="0"]');
+    const name = page.locator('[data-field="full_name"]');
+    await name.fill("Fictional reader");
+    await click("#read");
+    await page.waitForSelector('#reading-pages [data-page="1"] canvas');
+    await page.waitForSelector(
+      '#reading-pages [data-page="1"] .reading-text span',
+    );
+    if (!phone) {
+      await page.waitForSelector("#reading-rail canvas");
+      await click('#reading-rail button[value="1"]');
+    } else await page.selectOption("#reading-position", "1");
+    await page.waitForSelector('#reading-pages [data-page="2"] canvas');
+    await capture(page, { path: out + "/" + engine.name() + "-read.png" });
+    await click("#reading-plus");
+    await page.waitForSelector('#reading-pages [data-page="2"] canvas');
+    assert.equal(await page.innerText("#reading-fit"), "125%");
+    await click("#reading-fit");
+    await click("#reading-find");
+    await page.fill("#find-input", "rotation-check-731");
+    await click("#find-list button");
+    await page.waitForSelector(
+      '#reading-pages [data-page="3"] .reading-hit span',
+    );
+    await page.waitForSelector('#reading-pages [data-page="3"] canvas');
+    assert.equal(await page.inputValue("#reading-position"), "2");
+    await click("#reading-edit");
+    await page.waitForSelector('#page[data-rendered="2"]');
+    await page.selectOption("#page-number", "0");
+    await page.waitForSelector('#page[data-rendered="0"]');
+    assert.equal(await name.inputValue(), "Fictional reader");
+    await click(phone ? "#undo-mobile" : "#undo");
+    assert.equal(await name.inputValue(), "Jordan Example");
+    await click("#read");
+    await page.waitForSelector("#reading-pages canvas");
+    await page.locator("#reading-pages").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await page.waitForFunction(
+      () => document.querySelector("#reading-position").value === "3",
+    );
+    await click("#reading-close");
+    assert.equal(await page.inputValue("#page-number"), "0");
+    assert.equal(await page.locator("#reader canvas").count(), 0);
     if (phone) await more("#find");
     else await page.keyboard.press("Control+f");
+    await page.fill("#find-input", "");
     await page.getByText("Page 2 · Mixed form").click();
     await page.waitForSelector('#page[data-rendered="1"]');
     await more("#find");
@@ -93,6 +137,28 @@ for (const engine of [chromium, webkit]) {
     assert.equal(original.width, edited.width);
     assert.ok(!edited.data.equals(original.data));
     assert.match(await page.innerText("body"), /Changes not downloaded/);
+    const long = await PDFDocument.create();
+    for (let i = 1; i <= 100; i++)
+      long.addPage([600, i === 50 ? 200 : 850]).drawText("Sheet " + i);
+    await click(phone ? "#undo-mobile" : "#undo");
+    await page.locator("#pdf-file").setInputFiles({
+      name: "long.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await long.save()),
+    });
+    await page.waitForFunction(
+      () => document.querySelector("#filename").textContent === "long.pdf",
+    );
+    await click("#read");
+    await page.waitForSelector("#reading-pages canvas");
+    for (const index of [99, 8, 72, 49]) {
+      await page.selectOption("#reading-position", String(index));
+    }
+    await page.waitForSelector('#reading-pages [data-page="50"] canvas');
+    assert.equal(await page.inputValue("#reading-position"), "49");
+    assert((await page.locator("#reading-pages canvas").count()) < 8);
+    await click("#reading-edit");
+    await page.waitForSelector('#page[data-rendered="49"]');
     assert.deepEqual(errors, []);
     console.log(engine.name(), "passed");
   });
