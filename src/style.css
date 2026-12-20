@@ -1940,22 +1940,22 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   }
 }
 
-#review-dialog {
+:is(#review-dialog, #find-dialog) {
   width: min(460px, calc(100vw - 24px));
   max-height: calc(100dvh - 32px);
   padding: 18px;
 }
-#review-dialog[open] {
+:is(#review-dialog[open], #find-dialog[open]) {
   height: min(580px, calc(100dvh - 32px));
   display: flex;
   flex-direction: column;
 }
-#review-dialog header {
+:is(#review-dialog header, #find-dialog header) {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
-#review-dialog h2 { margin: 0; font-size: 21px; }
+:is(#review-dialog h2, #find-dialog h2) { margin: 0; font-size: 21px; }
 #review-summary, #review-list small { color: var(--muted); }
 #review-summary { font-size: 14px; margin: 10px 0; }
 #review-list { overflow: auto; padding: 4px; }
@@ -1992,7 +1992,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 #review { border-color: var(--control-edge); }
 
 .review-find { font-size: 14px; font-weight: 600; }
-#review-search {
+:is(#review-search, #find-input) {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -2182,3 +2182,21 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
   #fill-list { min-height: 100px; }
   #fill-dialog[open] { overflow: auto; }
 }
+#find-dialog[open] { gap: 10px; overflow: auto; }
+#find-dialog > :is(header, label, button) { flex-shrink: 0; }
+#find-dialog button { min-height: 44px; }
+#find-count { color: var(--muted); font-size: 14px; }
+#find-list { overflow: auto; min-height: 64px; padding: 4px; }
+#find-list button {
+  width: 100%;
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 10px;
+  margin-bottom: 6px;
+}
+#find-list button span { display: block; margin-top: 4px; font-weight: 400; }
+#find-list div { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; line-height: 1.5; }
+#find-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#find-layer span { position: absolute; background: #ffb00070; transform-origin: top left; }

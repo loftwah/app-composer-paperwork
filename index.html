@@ -380,6 +380,7 @@
             aria-describedby="tool-hint"
           >
             <canvas id="canvas"></canvas>
+            <div id="find-layer" aria-hidden="true"></div>
             <div id="fields" class="fields"></div>
             <svg
               id="additions"
@@ -452,6 +453,8 @@
     >
       <div id="compact-actions" class="compact-actions"></div>
       <a id="open-completed" target="_blank" rel="noopener" hidden>Open completed PDF</a>
+      <button id="find" aria-haspopup="dialog">Find text &amp; bookmarks</button>
+      <button id="page-png">Save page as PNG</button>
       <button id="download-original" hidden>Download original PDF</button>
       <button id="browse-pages" aria-haspopup="dialog" hidden>Browse pages</button>
       <button id="properties">Document properties</button>
@@ -553,6 +556,7 @@
       </div>
       <p>Shortcuts stay out of your way while you’re typing in a field.</p>
       <dl class="shortcut-tools">
+        <div><dt>Find text</dt><dd><kbd>Ctrl/⌘ F</kbd></dd></div>
         <div>
           <dt>Select</dt>
           <dd><kbd>V</kbd></dd>
@@ -631,6 +635,19 @@
         <button id="fill-cancel">Cancel</button>
         <button id="fill-apply" class="primary">Apply changes</button>
       </div>
+    </dialog>
+    <dialog id="find-dialog" aria-labelledby="find-title">
+      <header>
+        <h2 id="find-title">Find in PDF</h2>
+        <button id="find-close">Close</button>
+      </header>
+      <label class="review-find">Search original text
+        <input id="find-input" type="search" autocomplete="off" maxlength="160"
+          autofocus spellcheck="false" aria-controls="find-list" />
+      </label>
+      <button id="read-page"></button>
+      <div id="find-count" role="status"></div>
+      <div id="find-list"></div>
     </dialog>
     <dialog id="pages-dialog" aria-labelledby="pages-title" aria-describedby="pages-help">
       <header>
