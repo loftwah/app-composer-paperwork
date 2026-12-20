@@ -13,6 +13,8 @@ import {
   LIMITS,
   type Addition,
   type Snapshot,
+  type Widget,
+  type FieldValue,
   type OpenDocument,
   type Point,
 } from "./document";
@@ -698,9 +700,7 @@ function updateBlankFields() {
     ? blankFields(doc.widgets, state.values, pageIndex, focusedField)
     : undefined;
   const fill = button("fill-form");
-  fill.hidden = !doc || !queue || !doc.widgets[pageIndex]?.some(
-    field => !field.readOnly && Object.hasOwn(state.values, field.fieldName),
-  );
+  fill.hidden = !doc || !queue || !doc.widgets.some(page => page.some(editableField));
   fill.disabled = busy;
   const review = button("review");
   review.hidden = !doc || !queue || (!state.additions.length &&
@@ -713,6 +713,57 @@ function updateBlankFields() {
     control.disabled = busy || !queue.count;
   }
 }
+function fieldControl(widget: Widget, value: FieldValue, height?: number) {
+  let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+  if (widget.fieldType === "Ch") {
+    const select = document.createElement("select");
+    select.multiple = !!widget.multiSelect;
+    if (!widget.combo) select.size = height === undefined ? 5 : Math.max(2, Math.floor(height / 16));
+    const current = Array.isArray(value) ? value : [String(value ?? "")];
+    if (widget.combo && !current.length)
+      select.add(new Option("Choose…", "", true, true));
+    for (const option of widget.options || []) {
+      const el = new Option(option.displayValue, option.exportValue);
+      el.selected = current.includes(option.exportValue);
+      select.add(el);
+    }
+    input = select;
+  } else if (widget.fieldType === "Tx" && widget.multiLine) {
+    input = document.createElement("textarea");
+    input.value = String(value || "");
+    if (widget.maxLen) input.maxLength = widget.maxLen;
+  } else {
+    const el = document.createElement("input");
+    el.type = widget.checkBox
+      ? "checkbox"
+      : widget.radioButton
+        ? "radio"
+        : "text";
+    if (widget.checkBox) el.checked = !!value;
+    else if (widget.radioButton) {
+      el.name = widget.fieldName;
+      el.value = widget.buttonValue || widget.exportValue || "";
+      el.checked = value === el.value;
+    } else {
+      el.value = String(value || "");
+      if (widget.maxLen) el.maxLength = widget.maxLen;
+    }
+    input = el;
+  }
+  const fieldLabel =
+      widget.alternativeText?.trim() || readableFieldName(widget.fieldName),
+    optionLabel = widget.radioButton ? readableFieldName(input.value) : "";
+  input.setAttribute(
+    "aria-label",
+    optionLabel ? `${fieldLabel}, ${optionLabel}` : fieldLabel,
+  );
+  input.dataset.field = widget.fieldName;
+  input.disabled = !!widget.readOnly;
+  if (widget.readOnly) input.style.background = "#fff";
+  input.required = !!widget.required;
+  return input;
+}
+
 function renderFields() {
   updateBlankFields();
   const layer = $("fields");
@@ -732,43 +783,7 @@ function renderFields() {
       top = Math.min(y1, y2),
       width = Math.abs(x2 - x1),
       height = Math.abs(y2 - y1);
-    let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-    if (widget.fieldType === "Ch") {
-      const select = document.createElement("select");
-      select.multiple = !!widget.multiSelect;
-      if (!widget.combo) select.size = Math.max(2, Math.floor(height / 16));
-      const values = state.values[widget.fieldName],
-        current = Array.isArray(values) ? values : [String(values ?? "")];
-      if (widget.combo && !current.length)
-        select.add(new Option("Choose…", "", true, true));
-      for (const option of widget.options || []) {
-        const el = new Option(option.displayValue, option.exportValue);
-        el.selected = current.includes(option.exportValue);
-        select.add(el);
-      }
-      input = select;
-    } else if (widget.fieldType === "Tx" && widget.multiLine) {
-      input = document.createElement("textarea");
-      input.value = String(state.values[widget.fieldName] || "");
-      if (widget.maxLen) input.maxLength = widget.maxLen;
-    } else {
-      const el = document.createElement("input");
-      el.type = widget.checkBox
-        ? "checkbox"
-        : widget.radioButton
-          ? "radio"
-          : "text";
-      if (widget.checkBox) el.checked = !!state.values[widget.fieldName];
-      else if (widget.radioButton) {
-        el.name = widget.fieldName;
-        el.value = widget.buttonValue || widget.exportValue || "";
-        el.checked = state.values[widget.fieldName] === el.value;
-      } else {
-        el.value = String(state.values[widget.fieldName] || "");
-        if (widget.maxLen) el.maxLength = widget.maxLen;
-      }
-      input = el;
-    }
+    const input = fieldControl(widget, state.values[widget.fieldName], height);
     const rotation =
         (((viewport.rotation + (widget.rotation || 0)) % 360) + 360) % 360,
       turned = rotation % 180 !== 0;
@@ -789,17 +804,6 @@ function renderFields() {
       transformOrigin: "0 0",
       transform: `scale(${zoom}) ${transforms[rotation] || ""}`,
     });
-    const fieldLabel =
-        widget.alternativeText?.trim() || readableFieldName(widget.fieldName),
-      optionLabel = widget.radioButton ? readableFieldName(input.value) : "";
-    input.setAttribute(
-      "aria-label",
-      optionLabel ? `${fieldLabel}, ${optionLabel}` : fieldLabel,
-    );
-    input.dataset.field = widget.fieldName;
-    input.disabled = !!widget.readOnly;
-    if (widget.readOnly) input.style.background = "#fff";
-    input.required = !!widget.required;
     input.onfocus = () => {
       focusedField = widget.fieldName;
       button("clear-field").hidden = !!widget.readOnly;
@@ -2434,19 +2438,103 @@ function reviewLabel(label: string | undefined, name: string) {
 const fillDialog = $<HTMLDialogElement>("fill-dialog");
 const fillList = $<HTMLFormElement>("fill-list");
 fillList.onsubmit = event => event.preventDefault();
-let pendingFields: ReturnType<typeof fillForm> | undefined;
+// A single draft spans all editable pages. The canvas, zoom and document
+// history stay unchanged until Apply, including when fields repeat on pages.
+let pendingFields: Map<string, FieldValue> | undefined;
+let formPages: number[] = [];
+const fillPage = $<HTMLSelectElement>("fill-page");
+function editableField(widget: Widget) {
+  return !!widget.fieldName && !widget.readOnly && Object.hasOwn(state.values, widget.fieldName);
+}
 function closeFill() {
   pendingFields = undefined;
+  formPages = [];
+  fillPage.replaceChildren();
   fillList.replaceChildren();
+  $("fill-summary").textContent = "";
   fillDialog.close();
 }
+function describeDraft() {
+  if (!pendingFields) return;
+  const count = pendingFields.size;
+  $("fill-summary").textContent = count === 0
+    ? "Changes stay here until you apply them."
+    : count === 1 ? "1 field changed" : count + " fields changed";
+  button("fill-review").disabled = !count;
+}
+function showFormPage(index: number) {
+  const page = formPages[index];
+  if (!doc || page === undefined || !pendingFields) return;
+  fillPage.selectedIndex = index;
+  button("fill-prev").disabled = index === 0;
+  button("fill-next").disabled = index === formPages.length - 1;
+  $("fill-nav").hidden = formPages.length < 2;
+  $("fill-title").textContent = "Fill form · Page " + (page + 1);
+  const controls = document.createDocumentFragment();
+  for (const widget of doc.widgets[page]) {
+    if (!editableField(widget)) continue;
+    const value = pendingFields.get(widget.fieldName) ?? state.values[widget.fieldName];
+    controls.append(fieldControl(widget, value));
+  }
+  fillForm(controls, fillList, state.values, pendingFields, describeDraft);
+  button("fill-review").textContent = "Review edits";
+  fillList.scrollTop = 0;
+  if (fillDialog.open) $("fill-title").focus();
+}
+fillPage.onchange = () => showFormPage(fillPage.selectedIndex);
+button("fill-prev").onclick = () => showFormPage(fillPage.selectedIndex - 1);
+button("fill-next").onclick = () => showFormPage(fillPage.selectedIndex + 1);
+button("fill-review").onclick = () => {
+  if (!doc || !pendingFields) return;
+  if (fillList.querySelector("button")) {
+    showFormPage(fillPage.selectedIndex);
+    return;
+  }
+  const changes = pendingFields;
+  const seen = new Set<string>();
+  const pages = doc.widgets;
+  fillList.replaceChildren();
+  $("fill-title").textContent = "Review edits";
+  $("fill-nav").hidden = true;
+  formPages.forEach((page, index) => {
+    for (const field of pages[page]) {
+      const name = field.fieldName;
+      if (!editableField(field) || !changes.has(name) || seen.has(name)) continue;
+      seen.add(name);
+      const row = document.createElement("button");
+      row.type = "button";
+      const number = document.createElement("small");
+      number.textContent = "Page " + (page + 1);
+      const label = document.createElement("span");
+      label.textContent = reviewLabel(field.alternativeText, name);
+      const arrow = document.createElement("span");
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      row.append(number, label, arrow);
+      row.onclick = () => {
+        showFormPage(index);
+        for (const input of fillList.querySelectorAll<HTMLElement>("[data-draft]")) {
+          if (input.dataset.draft === name) { input.focus(); break; }
+        }
+      };
+      fillList.append(row);
+    }
+  });
+  button("fill-review").textContent = "Back to form";
+  fillList.scrollTop = 0;
+  $("fill-title").focus();
+};
 button("fill-form").onclick = () => {
   if (!doc || busy || $("page").inert) return;
   settleField();
-  $("fill-title").textContent = "Fill form · Page " + (pageIndex + 1);
-  pendingFields = fillForm($("fields"), fillList, state.values);
+  formPages = doc.widgets.flatMap((page, index) => page.some(editableField) ? [index] : []);
+  if (!formPages.length) return;
+  pendingFields = new Map();
+  for (const page of formPages) fillPage.add(new Option("Page " + (page + 1), String(page)));
+  const start = formPages.findIndex(page => page >= pageIndex);
+  showFormPage(Math.max(0, start));
+  describeDraft();
   fillDialog.showModal();
-  fillList.scrollTop = 0;
 };
 button("fill-cancel").onclick = closeFill;
 fillDialog.oncancel = closeFill;
@@ -2459,7 +2547,7 @@ button("fill-apply").onclick = () => {
     dirty = hasUnexportedEdits();
     renderFields();
     syncChrome();
-    status("Page updated. Save PDF to download your changes.");
+    status("Form updated. Save PDF to download your changes.");
   }
   closeFill();
 };

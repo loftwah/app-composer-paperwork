@@ -320,7 +320,7 @@
                 <p id="selection-hint" class="selection-hint" hidden></p>
               </div>
               <div class="context-options">
-                <button id="fill-form" aria-haspopup="dialog" title="Edit this page’s fields at a larger size" hidden>Fill form</button>
+                <button id="fill-form" aria-haspopup="dialog" title="Edit form fields across pages at a larger size" hidden>Fill form</button>
                 <button id="review" aria-haspopup="dialog" title="Review form fields and marks across all pages" hidden>Review</button>
                 <button id="next-blank" title="Find empty text and choice fields across all pages, including optional ones. Checkboxes are skipped." hidden>Next blank</button>
                 <button id="clear-field-inline" hidden>Clear field</button
@@ -617,10 +617,19 @@
     /><input id="signature-file" type="file" accept="image/png,.png" hidden />
     <dialog id="fill-dialog" aria-labelledby="fill-title">
       <h2 tabindex="-1" autofocus id="fill-title"></h2>
+      <div id="fill-nav">
+        <button id="fill-prev" aria-label="Previous form page">←</button>
+        <select id="fill-page" aria-label="Pages with editable fields"></select>
+        <button id="fill-next" aria-label="Next form page">→</button>
+      </div>
       <form method="dialog" id="fill-list" autocomplete="off" novalidate></form>
+      <div id="fill-progress">
+        <span id="fill-summary" role="status"></span>
+        <button id="fill-review">Review edits</button>
+      </div>
       <div class="dialog-actions">
         <button id="fill-cancel">Cancel</button>
-        <button id="fill-apply" class="primary">Apply to page</button>
+        <button id="fill-apply" class="primary">Apply changes</button>
       </div>
     </dialog>
     <dialog id="pages-dialog" aria-labelledby="pages-title" aria-describedby="pages-help">
