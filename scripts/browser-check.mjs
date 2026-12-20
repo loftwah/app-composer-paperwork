@@ -1558,6 +1558,52 @@ async function checkAll(browser, base) {
     await review.close();
   }
 }
+async function checkRequiredBox(browser, base, width) {
+  const pdf = await PDFDocument.create();
+  const form = pdf.getForm();
+  for (const name of ["Optional", "Consent", "Confirmed"]) {
+    const box = form.createCheckBox(name);
+    box.addToPage(pdf.addPage(), { x: 100, y: 600, width: 30, height: 30 });
+    if (name === "Consent") box.enableRequired();
+    if (name === "Confirmed") box.check();
+  }
+  const page = await browser.newPage({
+    viewport: { width, height: 844 }, isMobile: width < 500, hasTouch: width < 500,
+  });
+  page.setDefaultTimeout(6000);
+  try {
+    await page.goto(base);
+    await page.locator("#pdf-file").setInputFiles({
+      name: "checkboxes.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()),
+    });
+    const next = page.locator("#next-blank");
+    await next.waitFor();
+    assert.equal(await next.innerText(), "Next blank (1)");
+    await page.locator("#review").click();
+    const search = page.locator("#review-search");
+    const matches = page.locator("#review-list button:visible");
+    await search.fill("CHECKED");
+    assert.match(await matches.innerText(), /Confirmed/);
+    await search.fill("page 2 unchecked");
+    assert.match(await matches.innerText(), /Consent/);
+    await page.locator("#review-close").click();
+    if (width < 500) await next.tap();
+    else await next.click();
+    await page.waitForFunction(() => document.activeElement.dataset.field === "Consent");
+    const consent = page.locator("[data-field=Consent]");
+    assert.equal(await consent.isChecked(), false);
+    await consent.check();
+    assert.equal(await next.isDisabled(), true);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
+    const saved = (await PDFDocument.load(readFileSync(await download.path()))).getForm();
+    assert(saved.getCheckBox("Consent").isChecked());
+    assert.equal(saved.getCheckBox("Optional").isChecked(), false);
+    assert(saved.getCheckBox("Confirmed").isChecked());
+    receipt.checks["required_checkbox_" + width] = "pass";
+  } finally {
+    await page.close();
+  }
+}
 async function checkFillForm(browser, base, width) {
   const mobile = width < 500;
   const page = await browser.newPage({
@@ -1710,6 +1756,8 @@ try {
   });
   const replacementPhone = await launchBrowser(webkit, launchOptions);
   if (process.env.PAPERWORK_REPLACEMENT_ONLY !== "1") {
+    await checkRequiredBox(browser, base, 1440);
+    await checkRequiredBox(replacementPhone, base, 390);
     await checkFillForm(browser, base, 1440);
     await checkFillForm(replacementPhone, base, 390);
     await checkFillForm(browser, base, 320);

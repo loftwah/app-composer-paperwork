@@ -2468,7 +2468,7 @@ const reviewList = $("review-list");
 const reviewSearch = $<HTMLInputElement>("review-search");
 const reviewCount = $("review-count");
 // Index only labels and status for this open dialog. Never include answers.
-const reviewRows: { control: HTMLButtonElement; heading: HTMLElement; text: string; page: number }[] = [];
+const reviewRows: { control: HTMLButtonElement; heading: HTMLElement; text: string; page: number; status?: string }[] = [];
 reviewSearch.oninput = () => {
   const query = reviewSearch.value.trim().toLowerCase();
   const page = /\bpage\s+(\d+)\b/.exec(query);
@@ -2476,7 +2476,9 @@ reviewSearch.oninput = () => {
   let visible = 0;
   const headings = new Set<HTMLElement>();
   for (const row of reviewRows) {
-    const matches = (!page || row.page === Number(page[1])) && terms.every(term => row.text.includes(term));
+    const matches = (!page || row.page === Number(page[1])) && terms.every(term =>
+      term === "checked" || term === "unchecked" ? row.status === term : row.text.includes(term),
+    );
     if (row.control.hidden === matches) row.control.hidden = !matches;
     if (matches) {
       visible++;
@@ -2520,7 +2522,7 @@ button("review").onclick = () => {
     "Choose a field or mark to go to it.",
   ].filter(Boolean).join(" ");
   let currentHeading: HTMLElement;
-  function row(name: string, detail: string, target: Parameters<typeof jumpTo>[0]) {
+  function row(name: string, detail: string, target: Parameters<typeof jumpTo>[0], status?: string) {
     const control = document.createElement("button");
     const title = document.createElement("span");
     title.textContent = name;
@@ -2531,7 +2533,7 @@ button("review").onclick = () => {
       closeReview();
       void jumpTo(target);
     };
-    reviewRows.push({control, heading: currentHeading, text: (name + " " + note.textContent).toLowerCase(), page: target.page + 1});
+    reviewRows.push({control, status: status?.toLowerCase(), heading: currentHeading, text: (name + " " + note.textContent).toLowerCase(), page: target.page + 1});
     reviewList.append(control);
   }
   function heading(label: string) {
@@ -2547,7 +2549,7 @@ button("review").onclick = () => {
     if (!attention && group.length) heading("Fields");
     for (const field of group)
       row(reviewLabel(field.label, field.name),
-        (field.required ? "Required · " : "") + field.status, field);
+        (field.required ? "Required · " : "") + field.status, field, field.status);
     if (!attention && additions.length) heading("Marks");
     for (const { item, field, index } of additions) {
       const name = item.kind === "image" ? "Signature" : item.kind === "ink" && item.opacity !== undefined && item.opacity < 1 ? "Highlight" : item.kind[0].toUpperCase() + item.kind.slice(1);

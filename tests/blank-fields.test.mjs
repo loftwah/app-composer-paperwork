@@ -120,3 +120,19 @@ test("flat pages explain the Text tool and forms count editable fields", () => {
   assert.match(openingHint(1, 1), /1 editable field\./);
   assert.match(openingHint(2, 3), /^2 pages ready\. 3 editable fields\./);
 });
+
+test("next blank visits only editable required unchecked boxes, once per field", () => {
+  const consent = { fieldName: "consent", checkBox: true, required: true };
+  const form = [
+    [{ ...consent, fieldName: "optional", required: false }],
+    [consent, { ...consent, fieldName: "locked", readOnly: true }],
+    [consent],
+  ];
+  const current = { optional: false, consent: false, locked: false };
+  assert.deepEqual(blankFields(form, current, 0, ""), {
+    available: true,
+    count: 1,
+    next: { page: 1, name: "consent" },
+  });
+  assert.equal(blankFields(form, { ...current, consent: true }, 1, "consent").count, 0);
+});

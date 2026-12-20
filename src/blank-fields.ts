@@ -1,7 +1,12 @@
 import type { Snapshot, Widget } from "./document.ts";
 
 // PDF fields can have several widgets (including one per radio option).
-// An unchecked box can be an intentional answer. Never count it as missing.
+// Only PDF-required boxes need a tick. Optional boxes can stay unchecked.
+function isAnswered(value: Snapshot["values"][string]) {
+  if (Array.isArray(value)) return value.some((v) => v.trim());
+  return typeof value === "string" ? !!value.trim() : value;
+}
+
 export function blankFields(
   pages: Widget[][],
   values: Snapshot["values"],
@@ -18,18 +23,13 @@ export function blankFields(
       if (
         !name ||
         widget.readOnly ||
-        widget.checkBox ||
+        (widget.checkBox && !widget.required) ||
         seen.has(name) ||
         !Object.hasOwn(values, name)
       )
         continue;
       seen.add(name);
-      const value = values[name];
-      if (
-        Array.isArray(value)
-          ? !value.some((v) => v.trim())
-          : typeof value === "string" && !value.trim()
-      )
+      if (!isAnswered(values[name]))
         blanks.push({ page: index, name });
       if (index === page && name === after) start = blanks.length;
     }
@@ -55,12 +55,7 @@ export function reviewFields(pages: Widget[][], values: Snapshot["values"]) {
       )
         return [];
       seen.add(name);
-      const value = values[name];
-      const answered = Array.isArray(value)
-        ? value.some((v) => v.trim())
-        : typeof value === "string"
-          ? !!value.trim()
-          : value;
+      const answered = isAnswered(values[name]);
       const status = widget.checkBox
         ? answered
           ? "Checked"
