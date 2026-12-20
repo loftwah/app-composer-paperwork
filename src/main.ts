@@ -1,4 +1,4 @@
-import { readDocument } from "./reader.ts";
+import { readDocument, readOriginal } from "./reader.ts";
 import { TextLayer } from "pdfjs-dist";
 import { organise, unsavedPages } from "./organiser.ts";
 import { findDialog } from "./find.ts";
@@ -13,6 +13,7 @@ import { PROPERTY_KEYS, type MetadataEdit } from "./metadata.ts";
 import "./style.css";
 import {
   loadPdf,
+  ReadOnlyPDF,
   openDocument,
   clone,
   LIMITS,
@@ -56,6 +57,7 @@ let pageIndex = 0,
   selected = "",
   dirty = false,
   busy = false,
+  opening = false,
   failed = false,
   printReady = false,
   renderGeneration = 0;
@@ -190,7 +192,7 @@ function syncChrome() {
   updateBlankFields();
   // Keep the pressed text node intact while a field blurs between down and up.
   // WebKit can otherwise drop the click that starts the download.
-  const saveLabel = busy && doc ? "Preparing…" : "Save PDF";
+  const saveLabel = busy && !opening && doc ? "Preparing…" : "Save PDF";
   if (button("save").textContent !== saveLabel)
     button("save").textContent = saveLabel;
   const kind = busy
@@ -205,7 +207,7 @@ function syncChrome() {
             ? "download-started"
             : "ready";
   const label = busy
-    ? "Creating PDF…"
+    ? (opening ? "Opening PDF…" : "Creating PDF…")
     : failed
       ? "Couldn’t finish — edits safe"
       : printReady
@@ -556,7 +558,7 @@ async function renderPdfPageToCanvas(
 
 async function load(bytes: Uint8Array, name: string, stamp?: SignatureStamp) {
   if (busy) return;
-  busy = true;
+  opening = busy = true;
   syncChrome();
   status("Opening your PDF…");
   try {
@@ -644,13 +646,24 @@ async function load(bytes: Uint8Array, name: string, stamp?: SignatureStamp) {
       );
     }
   } catch (e) {
+    if (e instanceof ReadOnlyPDF && !stamp) {
+      status("Opening in read-only mode…");
+      try {
+        $("import-help").hidden = true;
+        await readOriginal(bytes, name, e);
+        status(doc ? "Your editor is unchanged." : "Choose another PDF to edit or read.");
+      } catch (error) {
+        showOpenError(error instanceof Error ? error.message : "Couldn’t read this PDF.");
+      }
+      return;
+    }
     const message =
       e instanceof Error
         ? e.message
         : "This PDF could not be opened. Your current work is still here.";
     showOpenError(message);
   } finally {
-    busy = false;
+    opening = busy = false;
     syncChrome();
   }
 }
@@ -3089,7 +3102,7 @@ window.onbeforeunload = (event) => {
   }
 };
 window.addEventListener("keydown", (event) => {
-  if ($<HTMLDialogElement>("reader").open || $<HTMLDialogElement>("organiser").open || $<HTMLDialogElement>("find-dialog").open || pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
+  if ($<HTMLDialogElement>("prepare-reader").open || $<HTMLDialogElement>("reader").open || $<HTMLDialogElement>("organiser").open || $<HTMLDialogElement>("find-dialog").open || pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())

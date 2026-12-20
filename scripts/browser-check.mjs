@@ -1108,9 +1108,9 @@ async function checkAll(browser, base) {
   await page
     .locator("#pdf-file")
     .setInputFiles(fixture + "/negative-password-protected.pdf");
-  await page.waitForFunction(() =>
-    document.querySelector("#status").textContent.includes("password"),
-  );
+  await page.waitForSelector("#pdf-password");
+  await page.click("#prepare-cancel");
+  await page.waitForSelector("#prepare-reader", { state: "hidden" });
   assert.equal(
     await page.locator('[data-field="case_note"]').inputValue(),
     "Unsaved work retained",

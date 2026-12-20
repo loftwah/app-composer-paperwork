@@ -105,7 +105,7 @@
               </svg>
               Open a PDF
             </button>
-            <p id="drop-hint">Or drop a PDF here. Up to 30 MB / 100 pages.</p>
+            <p id="drop-hint">Or drop a PDF here. Up to 30 MB. Edit 100 pages or read 500.</p>
           </div>
           <div class="start-actions">
             <button id="start-pages" type="button" aria-haspopup="dialog">Combine PDFs or images</button>
@@ -697,6 +697,17 @@
       <div id="mask-stage"></div>
       <div class="sheet-tools"><button id="mask-undo">Undo box</button><button id="mask-apply" class="primary">Apply boxes</button></div>
     </dialog>
+    <dialog id="prepare-reader" aria-labelledby="prepare-title">
+      <h2 id="prepare-title">Open for reading</h2>
+      <p id="prepare-name"></p>
+      <p id="prepare-progress" role="status"></p>
+      <form id="pdf-unlock" hidden autocomplete="off">
+        <label for="pdf-password">PDF password</label>
+        <input id="pdf-password" type="password" autocomplete="off" required />
+        <button class="primary">Open PDF</button>
+      </form>
+      <button id="prepare-cancel">Cancel</button>
+    </dialog>
     <dialog id="reader" aria-label="Read PDF">
       <header>
         <button id="reading-close" autofocus>Close</button>
@@ -712,6 +723,7 @@
           <button id="reading-edit" class="primary">Edit this page</button>
         </div>
       </header>
+      <div id="reading-notice" hidden></div>
       <div id="reading-status" role="status"></div>
       <div class="reading-body">
         <nav id="reading-rail" aria-label="Page thumbnails"></nav>

@@ -1,10 +1,10 @@
-import type { OpenDocument, Snapshot } from "./document.ts";
+import type { ReadingDocument, Snapshot } from "./document.ts";
 import { reviewFields } from "./blank-fields.ts";
 
 // Render only visible original pages. The label carries the live mark count
 // because those edits are still separate from the source PDF.
 export function pagePicker(
-  list: HTMLElement, doc: OpenDocument, state: Snapshot, current: number,
+  list: HTMLElement, doc: ReadingDocument, state: Snapshot | undefined, current: number,
   select: (index: number) => void,
 ) {
   const pending = new Set<HTMLButtonElement>();
@@ -51,7 +51,7 @@ export function pagePicker(
   }, {root: list});
 
   const marks = doc.widgets.map(() => 0);
-  for (const item of state.additions) marks[item.page]++;
+  for (const item of state?.additions ?? []) marks[item.page]++;
   for (const [i, widgets] of doc.widgets.entries()) {
     const button = document.createElement("button");
     button.value = String(i);
@@ -61,7 +61,8 @@ export function pagePicker(
     const label = document.createElement("strong");
     label.textContent = "Page " + (i + 1);
     const count = document.createElement("small");
-    const fields = reviewFields([widgets], state.values).length;
+    const fields = state ? reviewFields([widgets], state.values).length : 0;
+    count.hidden = !state;
     count.textContent = [
       fields ? fields + (fields === 1 ? " field" : " fields") : "No fields",
       marks[i] ? marks[i] + (marks[i] === 1 ? " mark" : " marks") : "",
