@@ -1,11 +1,11 @@
 import { Util } from "pdfjs-dist";
 import type { TextItem } from "pdfjs-dist/types/src/display/api";
-import type { OpenDocument } from "./document.ts";
+import type { ReadingDocument } from "./document.ts";
 
 type Run = { start: number; end: number; item: TextItem };
 type PageText = { text: string; runs: Run[] };
 
-async function readPage(doc: OpenDocument, index: number): Promise<PageText> {
+async function readPage(doc: ReadingDocument, index: number): Promise<PageText> {
   const page = await doc.pdf.getPage(index + 1);
   const content = await page.getTextContent();
   const runs: Run[] = [];
@@ -23,7 +23,7 @@ async function readPage(doc: OpenDocument, index: number): Promise<PageText> {
 // Approximate a substring's advance within each PDF text run. The viewport
 // transform includes the crop origin, page rotation and PDF user units.
 function locate(
-  doc: OpenDocument,
+  doc: ReadingDocument,
   index: number,
   runs: Run[],
   from: number,
@@ -63,7 +63,7 @@ function locate(
 }
 
 export function findDialog(
-  jump: (source: OpenDocument, index: number) => Promise<boolean>,
+  jump: (source: ReadingDocument, index: number) => Promise<boolean>,
   layer = document.getElementById("find-layer")!,
 ) {
   const dialog = document.querySelector<HTMLDialogElement>("#find-dialog")!;
@@ -79,7 +79,7 @@ export function findDialog(
     list.replaceChildren();
     count.textContent = "";
   }
-  dialog.onclose = () => {
+  function closed() {
     if (dialog.open) return;
     reset();
     input.oninput = read.onclick = null;
@@ -91,7 +91,8 @@ export function findDialog(
       list.querySelector("button")?.click();
   };
 
-  return (doc: OpenDocument, current: number) => {
+  return (doc: ReadingDocument, current: number) => {
+    dialog.onclose = closed;
     const pages = new Map<number, Promise<PageText>>();
     const pageAt = (i: number) => {
       if (!pages.has(i)) {

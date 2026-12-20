@@ -2974,3 +2974,24 @@ body:not(.has-document) :is(#organise, #quick-find, #read) {
     display: none;
   }
 }
+#prepare-reader {
+  width: min(26rem, 94vw);
+  overflow-wrap: anywhere;
+}
+#prepare-reader h2 { margin: 0; }
+#pdf-unlock:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+#pdf-password {
+  font-size: 16px;
+  padding: 10px;
+  width: 100%;
+}
+#reading-notice {
+  padding: 6px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}

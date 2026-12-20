@@ -1,5 +1,12 @@
-import { TextLayer } from "pdfjs-dist";
-import { loadPdf, type OpenDocument, type Snapshot } from "./document.ts";
+import { PasswordResponses, TextLayer } from "pdfjs-dist";
+import {
+  LIMITS,
+  loadPdf,
+  type ReadOnlyPDF,
+  type ReadingDocument,
+  type OpenDocument,
+  type Snapshot,
+} from "./document.ts";
 import { exportDocument } from "./export.ts";
 import { pagePicker } from "./page-picker.ts";
 import { findDialog } from "./find.ts";
@@ -20,7 +27,42 @@ export function readDocument(
   fraction: number,
   edit: (index: number, fraction: number) => void,
 ) {
-  if (dialog.open) return;
+  showReader(doc, {
+    state,
+    start,
+    fraction,
+    edit,
+    exportCopy: () => exportDocument(doc, state),
+  });
+}
+
+function showReader(
+  doc: ReadingDocument,
+  mode:
+    | { notice: string }
+    | {
+        state: Snapshot;
+        start: number;
+        fraction: number;
+        edit: (index: number, fraction: number) => void;
+        exportCopy: () => Promise<Uint8Array>;
+      },
+) {
+  if (dialog.open) throw Error("Close the reader first.");
+  const { state, start, fraction, edit, exportCopy, notice } =
+    "notice" in mode
+      ? {
+          ...mode,
+          start: 0,
+          fraction: 0,
+          edit: undefined,
+          exportCopy: undefined,
+          state: undefined,
+        }
+      : { ...mode, notice: "" };
+  get("reading-notice").hidden = !notice;
+  get("reading-notice").textContent = notice;
+  button("reading-edit").hidden = !edit;
   let active = true,
     current = start,
     zoom = 1,
@@ -46,6 +88,7 @@ export function readDocument(
   scroll.hidden = true;
   rail.hidden = true;
   get("reading-name").textContent = doc.name;
+  if (!edit) get<HTMLInputElement>("find-input").value = "";
   dialog.showModal();
   const close = () => {
     active = false;
@@ -63,6 +106,7 @@ export function readDocument(
     scroll.replaceChildren();
     position.replaceChildren();
     get("reading-name").textContent = "";
+    if (!edit) get<HTMLInputElement>("find-input").value = "";
     dialog.close();
   };
   button("reading-close").onclick = close;
@@ -168,7 +212,9 @@ export function readDocument(
         } catch {
           if (valid() && !sheet.querySelector("canvas"))
             sheet.append(
-              "Couldn’t display page " + (i + 1) + ". Try the editor.",
+              "Couldn’t display page " +
+                (i + 1) +
+                (edit ? ". Try the editor." : "."),
             );
         } finally {
           cancel = undefined;
@@ -239,9 +285,13 @@ export function readDocument(
   }
   async function prepare() {
     try {
-      const bytes = await exportDocument(doc, state);
-      if (!active) return;
-      job = loadPdf(bytes);
+      if (exportCopy) {
+        const bytes = await exportCopy();
+        if (!active) return;
+        job = loadPdf(bytes);
+      } else {
+        job = doc.pdf.loadingTask;
+      }
       const pdf = await job.promise;
       if (!active) return;
       const reader = { ...doc, pdf };
@@ -259,11 +309,12 @@ export function readDocument(
       if (!rail.hidden)
         releaseRail = pagePicker(rail, reader, state, -1, (i) => jump(i));
       position.onchange = () => jump(Number(position.value));
-      button("reading-edit").onclick = () => {
-        const part = offset(current);
-        close();
-        edit(current, part);
-      };
+      if (edit)
+        button("reading-edit").onclick = () => {
+          const part = offset(current);
+          close();
+          edit(current, part);
+        };
       button("reading-minus").disabled = true;
       button("reading-plus").disabled = false;
       button("reading-fit").textContent = "Fit";
@@ -303,4 +354,101 @@ export function readDocument(
     }
   }
   void prepare();
+}
+
+// Keep the original PDF.js task outside the editor and every export path.
+export async function readOriginal(
+  bytes: Uint8Array,
+  name: string,
+  reason: ReadOnlyPDF,
+) {
+  const modal = get<HTMLDialogElement>("prepare-reader");
+  const form = get<HTMLFormElement>("pdf-unlock");
+  const password = get<HTMLInputElement>("pdf-password");
+  const progress = get("prepare-progress");
+  const task = loadPdf(bytes);
+  let cancelled = false,
+    handedOff = false;
+  const cancel = () => {
+    cancelled = true;
+    void task.destroy().catch(() => {});
+  };
+  button("prepare-cancel").onclick = cancel;
+  modal.oncancel = (e) => {
+    e.preventDefault();
+    cancel();
+  };
+  get("prepare-name").textContent = name;
+  progress.textContent = "Opening PDF…";
+  modal.showModal();
+  task.onPassword = (submit: (value: string) => void, code: number) => {
+    if (cancelled) return;
+    progress.textContent =
+      code === PasswordResponses.INCORRECT_PASSWORD
+        ? "That password didn’t work. Try again."
+        : "Enter the password to read this PDF on this device.";
+    form.hidden = false;
+    password.focus();
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      form.hidden = true;
+      progress.textContent = "Opening PDF…";
+      submit(password.value);
+      password.value = "";
+    };
+  };
+  try {
+    const pdf = await task.promise;
+    if (cancelled) return;
+    let notice = reason.message;
+    if (reason.checkEncryption) {
+      const { info } = await pdf.getMetadata();
+      if (cancelled) return;
+      const metadata = info as {
+        EncryptFilterName?: string;
+        IsXFAPresent?: boolean;
+      };
+      if (!metadata.EncryptFilterName || metadata.IsXFAPresent) throw reason;
+      notice = "This PDF is encrypted. Use an unprotected copy to edit it.";
+    }
+    if (pdf.numPages > LIMITS.readPages)
+      throw new RangeError("Choose a PDF with up to 500 pages to read.");
+    const viewports: ReadingDocument["viewports"] = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      if (cancelled) return;
+      if (i === 1 || i % 20 === 0)
+        progress.textContent =
+          "Preparing page " + i + " of " + pdf.numPages + "…";
+      const page = await pdf.getPage(i);
+      const v = page.getViewport({ scale: 1 });
+      if (
+        v.width > LIMITS.edge ||
+        v.height > LIMITS.edge ||
+        !(v.width > 0 && v.height > 0)
+      )
+        throw new RangeError("A page is too large to display.");
+      viewports.push(v);
+    }
+    if (cancelled) return;
+    modal.close();
+    showReader(
+      { pdf, name, viewports, widgets: viewports.map(() => []) },
+      { notice: "Read only. " + notice },
+    );
+    handedOff = true;
+  } catch (error) {
+    if (!cancelled) {
+      if (error instanceof RangeError) throw error;
+      if (reason.checkEncryption) throw reason;
+      throw Error("Couldn’t display this PDF. Try another copy.");
+    }
+  } finally {
+    modal.close();
+    get("prepare-name").textContent = "";
+    password.value = "";
+    form.hidden = true;
+    form.onsubmit = modal.oncancel = button("prepare-cancel").onclick = null;
+    task.onPassword = () => {};
+    if (!handedOff && !cancelled) await task.destroy().catch(() => {});
+  }
 }

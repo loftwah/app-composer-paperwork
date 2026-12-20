@@ -24,6 +24,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 export const LIMITS = {
   bytes: 30 * 1024 * 1024,
   pages: 100,
+  readPages: 500,
   edge: 14400,
   pixels: 12_000_000,
   objects: 3000,
@@ -85,6 +86,12 @@ export type OpenDocument = {
   note: string;
   metadata: DocumentMetadata;
 };
+export type ReadingDocument = Pick<OpenDocument, "pdf" | "viewports" | "widgets" | "name">;
+export class ReadOnlyPDF extends Error {
+  constructor(message: string, readonly checkEncryption = false) {
+    super(message);
+  }
+}
 export const clone = <T>(value: T): T => structuredClone(value);
 export async function openDocument(
   bytes: Uint8Array,
@@ -101,8 +108,11 @@ export async function openDocument(
       throwOnInvalidObject: true,
     });
   } catch {
-    throw Error(
-      "This PDF is damaged or password-protected. Open an unprotected copy; your current work is still here.",
+    // Encrypted object streams can fail strict parsing before pdf-lib
+    // identifies encryption. Only PDF.js may confirm a readable original.
+    throw new ReadOnlyPDF(
+      "This PDF is damaged or password-protected. Your current work is still here.",
+      true,
     );
   }
   // Checked before getForm(): pdf-lib deletes XFA data there without failing.
@@ -120,10 +130,12 @@ export async function openDocument(
           f.acroField.dict.has(PDFName.of("V")),
       )
   )
-    throw Error(
-      "This PDF already has a certificate signature. Editing could invalidate it. Use an unsigned copy.",
+    throw new ReadOnlyPDF(
+      "This PDF has a certificate signature. Use an unsigned copy to edit it.",
     );
-  if (parsed.getPageCount() > LIMITS.pages || !parsed.getPageCount())
+  if (parsed.getPageCount() > LIMITS.pages)
+    throw new ReadOnlyPDF("You can edit up to 100 pages at a time.");
+  if (!parsed.getPageCount())
     throw Error("Choose a document with 1–100 pages.");
   const task = loadPdf(bytes.slice());
   let pdf: PDFDocumentProxy | undefined;

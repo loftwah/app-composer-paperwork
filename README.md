@@ -41,7 +41,7 @@ Added objects remain individually editable in this session. After saving, they a
 
 More → Document properties shows title, author, subject and keywords for editing, with creator/producer/date/custom/XMP details for inspection. Apply is one Undo/Redo step; Cancel or Escape discards the dialog draft. Save/Print includes applied metadata, including Unicode text. Unedited metadata is preserved. Changed properties remove the conflicting document XMP packet; Clear properties also clears the document Info dictionary. Only newly unreferenced metadata objects are purged, preserving objects shared with pages. This is document property editing, not page redaction or removal of attachments/metadata elsewhere in the file.
 
-Supports AcroForm text/multiline/check/radio/dropdown/list fields; read-only and max-length constraints; flat/scanned pages; mixed sizes, crop boxes and cardinal rotations. Up to 30 MB, 100 pages, 2,000 widgets and 3,000 additions, with bounded canvas and ink sizes. Password-protected, XFA and already certificate-signed documents are refused; XFA is detected before pdf-lib removes the packet. The bundled font supports Latin and extended Latin, not every writing system. Unsupported text fails export with edits retained. A changed field keeps its declared point size unless the bundled font no longer fits the widget, in which case the appearance is reduced to fit so list rows and text stay inside the box. Changed widgets also gain the Print flag when the source omitted it, so a completed value is not silently left off the paper copy. This is visual signing; no certificate or identity workflow.
+Supports AcroForm text/multiline/check/radio/dropdown/list fields; read-only and max-length constraints; flat/scanned pages; mixed sizes, crop boxes and cardinal rotations. Up to 30 MB, 100 pages, 2,000 widgets and 3,000 additions, with bounded canvas and ink sizes. Encrypted, certificate-signed and longer PDFs open for reading and search only, up to 500 pages and 30 MB. PDF.js handles password entry locally. Paperwork does not verify certificate signatures. XFA forms are unsupported. The bundled font supports Latin and extended Latin, not every writing system. Unsupported text fails export with edits retained. A changed field keeps its declared point size unless the bundled font no longer fits the widget, in which case the appearance is reduced to fit so list rows and text stay inside the box. Changed widgets also gain the Print flag when the source omitted it, so a completed value is not silently left off the paper copy. This is visual signing; no certificate or identity workflow.
 
 ## Independent mini-app contract
 
@@ -58,6 +58,7 @@ python tests/fixtures/paperwork-fixtures/verify_output.py --fixture-only
 node scripts/browser-check.mjs
 # With the built site running on port 4264
 node scripts/check-reader.mjs
+node scripts/check-read-only.mjs
 node scripts/check-pages.mjs
 python scripts/verify-pages.py
 python tests/fixtures/paperwork-fixtures/verify_output.py \
