@@ -1,0 +1,512 @@
+[
+  {
+    "id": "chromium1440",
+    "version": "159.0.8154.6",
+    "contrast": [
+      [
+        "start",
+        "h1",
+        "32/33/37",
+        "246/247/250",
+        15.01
+      ],
+      [
+        "start",
+        "#start-open",
+        "24/25/28",
+        "252/91/5",
+        5.56
+      ],
+      [
+        "start",
+        "#sample",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "edit",
+        "#zoom-label",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "edit",
+        "#fit",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "edit",
+        "[data-tool=\"select\"]",
+        "32/33/37",
+        "236/236/236",
+        13.61
+      ],
+      [
+        "edit",
+        "#save",
+        "24/25/28",
+        "252/91/5",
+        5.56
+      ],
+      [
+        "scroll",
+        "#zoom-label",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "scroll",
+        "#fit",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "menu",
+        "#solid-controls",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "menu",
+        "#properties",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "solid",
+        "#zoom-label",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "help",
+        "h1",
+        "244/243/239",
+        "28/29/79",
+        14.14
+      ],
+      [
+        "help",
+        "main p",
+        "198/200/207",
+        "29/34/83",
+        8.94
+      ],
+      [
+        "help",
+        "main a",
+        "255/155/100",
+        "26/52/89",
+        6.03
+      ]
+    ],
+    "states": {
+      "start": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": "theme"
+      },
+      "edit": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": "theme"
+      },
+      "scroll": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": "zoom-in"
+      },
+      "menu": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": "more-actions"
+      },
+      "solid": {
+        "overflow": 0,
+        "material": "solid",
+        "theme": "light",
+        "blur": "none",
+        "focus": "more-actions"
+      },
+      "help": {
+        "overflow": 0,
+        "blur": "none",
+        "focus": ""
+      }
+    },
+    "frames": [
+      [
+        16.7,
+        16.8,
+        1109
+      ],
+      [
+        16.7,
+        16.8,
+        1109
+      ],
+      [
+        16.7,
+        16.8,
+        1109
+      ]
+    ]
+  },
+  {
+    "id": "chromium320",
+    "version": "159.0.8154.6",
+    "contrast": [
+      [
+        "start",
+        "h1",
+        "32/33/37",
+        "236/238/245",
+        13.87
+      ],
+      [
+        "start",
+        "#start-open",
+        "24/25/28",
+        "252/91/5",
+        5.56
+      ],
+      [
+        "start",
+        "#sample",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "edit",
+        "#zoom-label",
+        "43/44/48",
+        "255/255/255",
+        13.95
+      ],
+      [
+        "edit",
+        "#fit",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "edit",
+        "[data-tool=\"select\"]",
+        "32/33/37",
+        "236/236/236",
+        13.61
+      ],
+      [
+        "edit",
+        "#save",
+        "24/25/28",
+        "252/91/5",
+        5.56
+      ],
+      [
+        "scroll",
+        "#zoom-label",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "scroll",
+        "#fit",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "menu",
+        "#solid-controls",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "menu",
+        "#properties",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "solid",
+        "#zoom-label",
+        "32/33/37",
+        "255/255/255",
+        16.08
+      ],
+      [
+        "help",
+        "h1",
+        "244/243/239",
+        "27/56/93",
+        10.68
+      ],
+      [
+        "help",
+        "main p",
+        "198/200/207",
+        "26/49/86",
+        7.77
+      ],
+      [
+        "help",
+        "main a",
+        "255/155/100",
+        "27/57/94",
+        5.65
+      ]
+    ],
+    "states": {
+      "start": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": "theme"
+      },
+      "edit": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": ""
+      },
+      "scroll": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": "zoom-in"
+      },
+      "menu": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "light",
+        "blur": "blur(9px)",
+        "focus": "more-actions"
+      },
+      "solid": {
+        "overflow": 0,
+        "material": "solid",
+        "theme": "light",
+        "blur": "none",
+        "focus": "more-actions"
+      },
+      "help": {
+        "overflow": 0,
+        "blur": "none",
+        "focus": ""
+      }
+    },
+    "frames": [
+      [
+        16.7,
+        16.8,
+        69
+      ],
+      [
+        16.7,
+        16.7,
+        69
+      ],
+      [
+        16.7,
+        16.8,
+        69
+      ]
+    ]
+  },
+  {
+    "id": "webkit390",
+    "version": "27.2",
+    "contrast": [
+      [
+        "start",
+        "h1",
+        "244/243/239",
+        "36/37/44",
+        13.74
+      ],
+      [
+        "start",
+        "#start-open",
+        "24/25/28",
+        "252/91/5",
+        5.56
+      ],
+      [
+        "start",
+        "#sample",
+        "244/243/239",
+        "35/37/42",
+        13.81
+      ],
+      [
+        "edit",
+        "#zoom-label",
+        "244/243/239",
+        "41/42/47",
+        12.9
+      ],
+      [
+        "edit",
+        "#fit",
+        "244/243/239",
+        "35/37/42",
+        13.81
+      ],
+      [
+        "edit",
+        "[data-tool=\"select\"]",
+        "244/243/239",
+        "44/46/52",
+        12.22
+      ],
+      [
+        "edit",
+        "#save",
+        "24/25/28",
+        "252/91/5",
+        5.56
+      ],
+      [
+        "scroll",
+        "#zoom-label",
+        "244/243/239",
+        "41/42/47",
+        12.9
+      ],
+      [
+        "scroll",
+        "#fit",
+        "244/243/239",
+        "35/37/42",
+        13.81
+      ],
+      [
+        "menu",
+        "#solid-controls",
+        "244/243/239",
+        "35/37/42",
+        13.81
+      ],
+      [
+        "menu",
+        "#properties",
+        "244/243/239",
+        "35/37/42",
+        13.81
+      ],
+      [
+        "solid",
+        "#zoom-label",
+        "244/243/239",
+        "35/37/42",
+        13.81
+      ],
+      [
+        "help",
+        "h1",
+        "244/243/239",
+        "24/25/28",
+        15.83
+      ],
+      [
+        "help",
+        "main p",
+        "198/200/207",
+        "24/25/28",
+        10.52
+      ],
+      [
+        "help",
+        "main a",
+        "255/155/100",
+        "24/25/28",
+        8.47
+      ]
+    ],
+    "states": {
+      "start": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "dark",
+        "blur": "none",
+        "focus": ""
+      },
+      "edit": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "dark",
+        "blur": "none",
+        "focus": ""
+      },
+      "scroll": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "dark",
+        "blur": "none",
+        "focus": ""
+      },
+      "menu": {
+        "overflow": 0,
+        "material": "system",
+        "theme": "dark",
+        "blur": "none",
+        "focus": ""
+      },
+      "solid": {
+        "overflow": 0,
+        "material": "solid",
+        "theme": "dark",
+        "blur": "none",
+        "focus": ""
+      },
+      "help": {
+        "overflow": 0,
+        "blur": "none",
+        "focus": ""
+      }
+    },
+    "frames": [
+      [
+        13,
+        18,
+        166
+      ],
+      [
+        15,
+        18,
+        166
+      ],
+      [
+        15,
+        18,
+        166
+      ]
+    ]
+  }
+]
