@@ -1,3 +1,4 @@
+import { findDialog } from "./find.ts";
 import { pagePicker } from "./page-picker.ts";
 import { fillForm } from "./fill-form.ts";
 import { signaturePad } from "./signature-pad.ts";
@@ -8,6 +9,7 @@ import { lines } from "./text.ts";
 import { PROPERTY_KEYS, type MetadataEdit } from "./metadata.ts";
 import "./style.css";
 import {
+  loadPdf,
   openDocument,
   clone,
   LIMITS,
@@ -175,6 +177,7 @@ function syncChrome() {
   completed.hidden = !outputUrl || busy;
   if (completed.hidden) completed.removeAttribute("href");
   else completed.href = outputUrl;
+  button("find").disabled = button("page-png").disabled = !doc || busy;
   button("properties").disabled = !doc || busy;
   button("browse-pages").hidden = button("review-pages").hidden = !doc || doc.viewports.length < 2;
   button("browse-pages").disabled = busy;
@@ -574,6 +577,8 @@ async function load(bytes: Uint8Array, name: string, stamp?: SignatureStamp) {
     renderGeneration++;
     const old = doc;
     doc = next;
+    $<HTMLInputElement>("find-input").value = "";
+    $("find-layer").replaceChildren();
     state = clone(next.initial);
     history = [];
     future = [];
@@ -2393,6 +2398,7 @@ async function changePage(index: number) {
   button("clear-field").hidden = true;
   button("clear-field-inline").hidden = true;
   settleField();
+  $("find-layer").replaceChildren();
   pageIndex = Math.max(0, Math.min(doc.viewports.length - 1, index));
   selected = "";
   hidePreview();
@@ -2677,6 +2683,22 @@ button("browse-pages").onclick = button("review-pages").onclick = () => {
   current?.focus({preventScroll:true});
   current?.scrollIntoView({block:"center"});
 };
+const showFind = findDialog(async (source, index) => {
+  if (doc !== source || busy) return false;
+  await changePage(index);
+  if (doc !== source || pageIndex !== index || $("page").inert) return false;
+  $("page").focus({preventScroll:true});
+  return true;
+});
+function openFind() {
+  if (!doc || busy || $("page").inert) return;
+  if (documentMenu.matches(":popover-open")) documentMenu.hidePopover();
+  finishText();
+  settleField();
+  showFind(doc, pageIndex);
+}
+button("find").onclick = openFind;
+$("page").addEventListener("pointerdown", () => $("find-layer").replaceChildren());
 button("previous").onclick = () => changePage(pageIndex - 1);
 button("next").onclick = () => changePage(pageIndex + 1);
 $<HTMLSelectElement>("page-number").onchange = () =>
@@ -2715,6 +2737,46 @@ function revokeOutput() {
   }
   syncChrome();
 }
+button("page-png").onclick = async () => {
+  if (!doc || busy || $("page").inert) return;
+  documentMenu.hidePopover();
+  finishText();
+  settleField();
+  const source = doc, index = pageIndex, snapshot = clone(state);
+  busy = true;
+  syncChrome();
+  status("Creating an image of page " + (index + 1) + "…", false, { persistent: true });
+  try {
+    const task = loadPdf(await exportDocument(source, snapshot));
+    try {
+      const page = await (await task.promise).getPage(index + 1);
+      const {width, height} = source.viewports[index];
+      const scale = Math.min(2, LIMITS.edge / Math.max(width, height), Math.sqrt(LIMITS.pixels / (width * height)));
+      const viewport = page.getViewport({scale});
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await page.render({canvas, viewport}).promise;
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
+      if (!blob || doc !== source || JSON.stringify(state) !== JSON.stringify(snapshot))
+        throw Error("Couldn’t create the latest page image. Try again. Your edits are still here.");
+      const link = document.createElement("a");
+      link.download = source.name.replace(/\.pdf$/i, "") + "-page-" + (index + 1) + ".png";
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      link.click();
+      status("Page " + (index + 1) + " PNG download started. Use Save PDF for the whole document.");
+    } finally {
+      await task.destroy();
+    }
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Couldn’t save this page. Your edits are still here.", true);
+  } finally {
+    busy = false;
+    syncChrome();
+  }
+};
 async function save(print = false) {
   if (!doc || busy) return;
   finishText();
@@ -2837,7 +2899,7 @@ window.onbeforeunload = (event) => {
   }
 };
 window.addEventListener("keydown", (event) => {
-  if (pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
+  if ($<HTMLDialogElement>("find-dialog").open || pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())
@@ -2852,6 +2914,11 @@ window.addEventListener("keydown", (event) => {
     return;
   const target = event.target as HTMLElement,
     editing = /INPUT|TEXTAREA|SELECT/.test(target.tagName);
+  if (doc && !editing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+    event.preventDefault();
+    openFind();
+    return;
+  }
   const shortcuts = $("shortcuts");
   if (event.key === "?" && !editing && !event.ctrlKey && !event.metaKey) {
     event.preventDefault();

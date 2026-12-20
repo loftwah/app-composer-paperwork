@@ -125,17 +125,7 @@ export async function openDocument(
     );
   if (parsed.getPageCount() > LIMITS.pages || !parsed.getPageCount())
     throw Error("Choose a document with 1–100 pages.");
-  const task = pdfjs.getDocument({
-    data: bytes.slice(),
-    enableXfa: false,
-    maxImageSize: 16_000_000,
-    useSystemFonts: false,
-    stopAtErrors: true,
-    cMapUrl: "/pdf-assets/cmaps/",
-    cMapPacked: true,
-    standardFontDataUrl: "/pdf-assets/standard_fonts/",
-    wasmUrl: "/pdf-assets/wasm/",
-  });
+  const task = loadPdf(bytes.slice());
   let pdf: PDFDocumentProxy | undefined;
   try {
     pdf = await task.promise;
@@ -213,4 +203,18 @@ export async function openDocument(
     await task.destroy();
     throw error;
   }
+}
+
+export function loadPdf(bytes: Uint8Array) {
+  return pdfjs.getDocument({
+    data: bytes,
+    enableXfa: false,
+    maxImageSize: 16_000_000,
+    useSystemFonts: false,
+    stopAtErrors: true,
+    cMapUrl: "/pdf-assets/cmaps/",
+    cMapPacked: true,
+    standardFontDataUrl: "/pdf-assets/standard_fonts/",
+    wasmUrl: "/pdf-assets/wasm/",
+  });
 }

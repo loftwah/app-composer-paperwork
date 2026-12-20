@@ -27,6 +27,10 @@ Open a PDF, or Try a sample. Select fills native fields and moves additions. Pen
 
 The [Linkarooie workshop ballot](https://paperwork.loftwah.com/?sample=workshop) comes with five editable fields for two initial counts, the reason and the two counts after a new event. [Run the matching Academy lesson](https://maestro.loftwah.com/depot-academy/linkarooie.html#ci). Regenerate the file with `node scripts/moss-workshop-ballot.mjs DIAGRAM.png public/examples/moss-workshop-ballot.pdf` using the [pinned event-trays v1 picture](https://github.com/loftwah/app-composer/blob/fe055fee738e29d75a7540b893e6b338a616dcff/public/diagrams/event-trays/linkarooie-trays-v1.png).
 
+In More → Find text & bookmarks (Ctrl/⌘ F outside a field), search the original PDF text across pages. Select a result to see its position on the page. Clear the search to see internal bookmarks, or choose Read page as text to copy a passage. Search shows up to 200 matches. Scans need an existing text layer. The highlight estimates the position within a line and stays out of downloads.
+
+More → Save page as PNG downloads the current page with your edits. Use Save PDF to keep the whole document and its editable fields.
+
 In Review PDF, search for a label, mark, status or exact page number. Try `page 2 blank` to find empty fields on the second page. Press Enter to focus the first match, then Enter again to go to it. Search stays in this tab and excludes your answers.
 
 Added objects remain individually editable in this session. After saving, they are ordinary page content; native PDF fields remain editable on reopening. Download before closing: nothing is silently saved.
@@ -48,6 +52,8 @@ The owner-supplied v1 pack is preserved byte-for-byte under `tests/fixtures/pape
 ```sh
 python tests/fixtures/paperwork-fixtures/verify_output.py --fixture-only
 node scripts/browser-check.mjs
+# With the built site running on port 4264
+node scripts/check-reader.mjs
 python tests/fixtures/paperwork-fixtures/verify_output.py \
   --completed output/acceptance/paperwork-lab-interactive-mixed-completed.pdf \
   --expected-values tests/fixtures/paperwork-fixtures/expected-fields-example.json \
