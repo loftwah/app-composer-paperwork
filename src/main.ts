@@ -1,3 +1,5 @@
+import { TextLayer } from "pdfjs-dist";
+import { organise, unsavedPages } from "./organiser.ts";
 import { findDialog } from "./find.ts";
 import { pagePicker } from "./page-picker.ts";
 import { fillForm } from "./fill-form.ts";
@@ -21,6 +23,7 @@ import {
   type Point,
 } from "./document";
 import {
+  penPath,
   centeredBox,
   circleDragBox,
   circleRadius,
@@ -177,6 +180,8 @@ function syncChrome() {
   completed.hidden = !outputUrl || busy;
   if (completed.hidden) completed.removeAttribute("href");
   else completed.href = outputUrl;
+  button("start-pages").disabled = busy;
+  button("organise").disabled = button("quick-find").disabled = !doc || busy;
   button("find").disabled = button("page-png").disabled = !doc || busy;
   button("properties").disabled = !doc || busy;
   button("browse-pages").hidden = button("review-pages").hidden = !doc || doc.viewports.length < 2;
@@ -225,6 +230,7 @@ function syncChrome() {
             : "";
 }
 const toolNames: Record<string, string> = {
+  copy: "Copy text",
   select: "Select",
   pen: "Pen",
   highlight: "Highlighter",
@@ -672,6 +678,7 @@ function displayPage(canvas: HTMLCanvasElement, index: number) {
   $("page").inert = false;
   $("page").setAttribute("aria-busy", "false");
   $("page").dataset.rendered = String(index);
+  if(tool==="copy") void showOriginalText();
 }
 async function renderPage() {
   if (!doc) return;
@@ -856,6 +863,7 @@ function renderFields() {
   }
 }
 const hints: Record<string, string> = {
+  copy: "Drag over text to select it. Choose Select to edit again.",
   select: "Fill a field. Select an addition to move, resize or restyle it.",
   pen: "Draw on the page. Select or Escape exits; two fingers zoom.",
   highlight: "Highlight with translucent ink. Select or Escape exits.",
@@ -868,7 +876,54 @@ const hints: Record<string, string> = {
   image:
     "Click or press-drag-release to place the signature once.",
 };
+let textLayer: TextLayer | undefined;
+let textVersion = 0;
+function clearOriginalText() {
+  textVersion++;
+  textLayer?.cancel();
+  textLayer = undefined;
+  $("original-text").replaceChildren();
+  $("original-text").hidden = true;
+}
+async function showOriginalText() {
+  clearOriginalText();
+  if (!doc) return;
+  const version = textVersion;
+  try {
+    const page = await doc.pdf.getPage(pageIndex + 1);
+    if (version !== textVersion) return;
+    const viewport = page.getViewport({ scale: zoom });
+    const container = document.createElement("div");
+    container.style.setProperty(
+      "--total-scale-factor",
+      String(zoom * viewport.userUnit),
+    );
+    $("original-text").hidden = false;
+    $("original-text").append(container);
+    const layer = (textLayer = new TextLayer({
+      container,
+      viewport,
+      textContentSource: page.streamTextContent(),
+    }));
+    await layer.render();
+    if (version === textVersion && !container.textContent?.trim())
+      status("This page has no selectable text.");
+  } catch {
+    if (version === textVersion)
+      status(
+        "Couldn’t select text on this page. Try Find → Read page as text.",
+        true,
+      );
+  }
+}
+button("copy-text").onclick = () => {
+  documentMenu.hidePopover();
+  setTool(tool === "copy" ? "select" : "copy");
+};
 function setTool(value: string) {
+  clearOriginalText();
+  button("copy-text").setAttribute("aria-pressed", String(value === "copy"));
+  if (value === "copy") void showOriginalText();
   finishText();
   focusedField = "";
   button("clear-field").hidden = true;
@@ -1116,6 +1171,8 @@ function showSelection() {
     textColor = item?.kind === "text";
   updateBlankFields();
   $("context-bar").dataset.selection = item?.kind || "";
+  $("pen-shape").hidden = tool!=="pen" || !!item;
+  $("highlight-copy").hidden = $("exit-copy").hidden = tool!=="copy";
   $("color-label").hidden = !(
     ["pen", "highlight", "tick", "circle"].includes(tool) ||
     styleable ||
@@ -1624,6 +1681,7 @@ function erase(p: Point) {
   drawAdditions();
 }
 $("page").onpointerdown = (event) => {
+  if(tool==="copy")return;
   if (!doc || busy) return;
   if (
     event.target instanceof HTMLElement &&
@@ -1687,6 +1745,7 @@ $("page").onpointerdown = (event) => {
   if (tool === "eraser") erase(p);
 };
 $("page").onpointermove = (event) => {
+  if(tool==="copy")return;
   if (pointers.has(event.pointerId))
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (pinch && pointers.size === 2) {
@@ -1772,6 +1831,14 @@ $("page").onpointermove = (event) => {
     gesture.moved = true;
     drawAdditions();
   } else if (gesture.item) {
+    const shape=$<HTMLSelectElement>("pen-shape").value;
+    if(tool==="pen" && shape!=="free"){
+      const {width,height}=doc.viewports[pageIndex];
+      gesture.item.points=penPath(shape,gesture.start,p,gesture.item.size,width,height);
+      bounds(gesture.item);
+      drawAdditions(gesture.item);
+      return;
+    }
     const events = event.getCoalescedEvents?.() || [event];
     for (const e of events.length ? events : [event]) {
       const next = point(e),
@@ -2199,8 +2266,33 @@ signaturePicker.addEventListener("toggle", (event) => {
     hideStampCallout();
   }
 });
+let fitTimer = 0;
+function refitAfterResize() {
+  clearTimeout(fitTimer);
+  fitTimer = window.setTimeout(() => {
+    if (!doc || zoomMode !== "fit") return;
+    if (busy || gesture || aiming || pinch) {
+      refitAfterResize();
+      return;
+    }
+    const next = measureFitZoom(doc.viewports[pageIndex]);
+    if (Math.abs(next - zoom) < 0.001) return;
+    const active = document.activeElement;
+    if (active && $("fields").contains(active)) {
+      active.addEventListener("blur", refitAfterResize, { once: true });
+      return;
+    }
+    const workspace = $("workspace");
+    const scroll = workspace.scrollTop / zoom;
+    zoom = next;
+    hidePreview();
+    void renderPage();
+    workspace.scrollTop = scroll * zoom;
+  }, 120);
+}
 window.addEventListener("resize", () => {
   if (pickerIsOpen()) positionSignaturePicker();
+  refitAfterResize();
 });
 // A tap meant to dismiss the picker must not also stamp the document.
 document.addEventListener(
@@ -2697,8 +2789,78 @@ function openFind() {
   settleField();
   showFind(doc, pageIndex);
 }
-button("find").onclick = openFind;
-$("page").addEventListener("pointerdown", () => $("find-layer").replaceChildren());
+button("find").onclick = button("quick-find").onclick = openFind;
+button("exit-copy").onclick = () => setTool("select");
+button("highlight-copy").onpointerdown = (event) => event.preventDefault();
+button("highlight-copy").onclick = () => {
+  const selection = window.getSelection();
+  if (!doc || busy || tool !== "copy") return;
+  const layer = $("original-text");
+  if (
+    !selection?.rangeCount ||
+    selection.isCollapsed ||
+    !layer.contains(selection.anchorNode) ||
+    !layer.contains(selection.focusNode)
+  )
+    return status("Select the words on the page first.");
+  const page = $("page").getBoundingClientRect();
+  const marks: Addition[] = [];
+  const range = selection.getRangeAt(0);
+  const seen = new Set<string>();
+  for (const rect of range.getClientRects()) {
+    const key = [rect.x, rect.y, rect.width, rect.height].join();
+    if (seen.has(key) || rect.width < 1 || rect.height < 1) continue;
+    seen.add(key);
+    const left = Math.max(0, (rect.left - page.left) / zoom),
+      top = Math.max(0, (rect.top - page.top) / zoom);
+    const right = Math.min(page.width / zoom, (rect.right - page.left) / zoom),
+      bottom = Math.min(page.height / zoom, (rect.bottom - page.top) / zoom);
+    if (right <= left || bottom <= top) continue;
+    const vertical = doc.viewports[pageIndex].rotation % 180 !== 0;
+    const size = Math.min(right - left, bottom - top);
+    const points = vertical
+      ? [
+          { x: (left + right) / 2, y: top + size / 2 },
+          { x: (left + right) / 2, y: bottom - size / 2 },
+        ]
+      : [
+          { x: left + size / 2, y: (top + bottom) / 2 },
+          { x: right - size / 2, y: (top + bottom) / 2 },
+        ];
+    const item = {
+      ...newItem("ink"),
+      points,
+      size,
+      color: "#efb900",
+      opacity: 0.32,
+    };
+    bounds(item);
+    marks.push(item);
+  }
+  if (!marks.length) return;
+  if (
+    marks.length + state.additions.length > LIMITS.objects ||
+    marks.length * 2 +
+      state.additions.reduce((n, a) => n + (a.points?.length || 0), 0) >
+      LIMITS.points
+  )
+    return status("Choose a shorter passage.", true);
+  remember();
+  state.additions.push(...marks);
+  selection.removeAllRanges();
+  drawAdditions();
+  updateHistory();
+};
+button("organise").onclick = () => {
+  if (!doc || busy) return;
+  finishText();
+  settleField();
+  void organise(doc, clone(state), pageIndex);
+};
+button("start-pages").onclick = () => void organise();
+$("page").addEventListener("pointerdown", () =>
+  $("find-layer").replaceChildren(),
+);
 button("previous").onclick = () => changePage(pageIndex - 1);
 button("next").onclick = () => changePage(pageIndex + 1);
 $<HTMLSelectElement>("page-number").onchange = () =>
@@ -2706,10 +2868,19 @@ $<HTMLSelectElement>("page-number").onchange = () =>
 function setZoom(value: number) {
   if (!doc) return;
   settleField();
+  const workspace = $("workspace"),
+    box = workspace.getBoundingClientRect();
+  const page = $("page").getBoundingClientRect();
+  const cx = box.left + box.width / 2,
+    cy = box.top + box.height / 2;
+  const x = (cx - page.left) / zoom,
+    y = (cy - page.top) / zoom;
   zoomMode = "manual";
   zoom = Math.max(0.15, Math.min(3, value));
   hidePreview();
   void renderPage();
+  const next = $("page").getBoundingClientRect();
+  workspace.scrollBy(next.left + x * zoom - cx, next.top + y * zoom - cy);
 }
 button("zoom-in").onclick = () => setZoom(zoom * 1.2);
 button("zoom-out").onclick = () => setZoom(zoom / 1.2);
@@ -2893,13 +3064,13 @@ materialButton.onclick = () => {
   }
 };
 window.onbeforeunload = (event) => {
-  if (dirty || pendingFields?.size) {
+  if (dirty || pendingFields?.size || unsavedPages()) {
     event.preventDefault();
     event.returnValue = "";
   }
 };
 window.addEventListener("keydown", (event) => {
-  if ($<HTMLDialogElement>("find-dialog").open || pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
+  if ($<HTMLDialogElement>("organiser").open || $<HTMLDialogElement>("find-dialog").open || pagesDialog.open || fillDialog.open || propertiesDialog.open || reviewDialog.open || drawingDialog.open) {
     if (
       (event.ctrlKey || event.metaKey) &&
       ["s", "p"].includes(event.key.toLowerCase())
@@ -2963,6 +3134,23 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (!doc) return;
+  if (
+    !event.altKey &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    ["PageUp", "PageDown", "Home", "End"].includes(event.key)
+  ) {
+    event.preventDefault();
+    const index =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? doc.viewports.length - 1
+          : pageIndex + (event.key === "PageDown" ? 1 : -1);
+    if (index >= 0 && index < doc.viewports.length && index !== pageIndex)
+      void changePage(index);
+    return;
+  }
   const tools: Record<string, string> = {
     v: "select",
     p: "pen",
@@ -2990,7 +3178,7 @@ let dragDepth = 0;
 window.addEventListener("dragenter", (e) => {
   if (e.dataTransfer?.types.includes("Files")) {
     e.preventDefault();
-    if (pagesDialog.open || fillDialog.open || reviewDialog.open || propertiesDialog.open || replaceDialog.open || busy) return;
+    if (document.querySelector("dialog[open]") || busy) return;
     dragDepth++;
     const pdf = Array.from(e.dataTransfer.items).some(
       (item) =>
@@ -3012,7 +3200,7 @@ window.addEventListener("drop", (e) => {
   dragDepth = 0;
   delete document.body.dataset.dropHint;
   const file = e.dataTransfer?.files[0];
-  if (!file || busy || pagesDialog.open || fillDialog.open || replaceDialog.open || drawingDialog.open) return;
+  if (!file || busy || document.querySelector("dialog[open]:not(#properties-dialog)")) return;
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   const stamp = isPdf && tool === "image" ? chosenSignature() : undefined;
   requestOpen(() => {

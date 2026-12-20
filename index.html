@@ -32,6 +32,7 @@
       <a class="wordmark" href="/" aria-label="Paperwork home"
         ><img src="/icon.svg" width="28" height="28" alt="" /><span id="app-title">Paperwork</span></a
       >
+      <button id="quick-find" class="icon-button" aria-label="Find text and bookmarks" title="Find text and bookmarks (Ctrl/⌘ F)" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
       <div class="document-meta">
         <span id="filename" class="filename">Your PDF</span>
         <span id="document-state" class="document-state" data-state="ready">
@@ -44,6 +45,7 @@
       <div class="header-actions app-tools">
         <button id="open" title="Open a PDF">Open PDF</button
         ><button id="save" class="primary" disabled>Save PDF</button
+        ><button id="organise" aria-haspopup="dialog" title="Reorder, rotate, merge or extract pages">Pages</button
         ><button id="print" disabled>Print</button
         ><button
           type="button"
@@ -105,6 +107,7 @@
             <p id="drop-hint">Or drop a PDF here. Up to 30 MB / 100 pages.</p>
           </div>
           <div class="start-actions">
+            <button id="start-pages" type="button" aria-haspopup="dialog">Combine PDFs or images</button>
             <button id="sample" type="button">Try a sample</button>
             <p class="privacy">Your documents and signatures stay in this browser.</p>
           </div>
@@ -320,11 +323,16 @@
                 <p id="selection-hint" class="selection-hint" hidden></p>
               </div>
               <div class="context-options">
+                <button id="highlight-copy" hidden>Highlight selection</button>
+                <button id="exit-copy" hidden>Done</button>
                 <button id="fill-form" aria-haspopup="dialog" title="Edit form fields across pages at a larger size" hidden>Fill form</button>
                 <button id="review" aria-haspopup="dialog" title="Review form fields and marks across all pages" hidden>Review</button>
                 <button id="next-blank" title="Find empty text and choice fields across all pages, including optional ones. Checkboxes are skipped." hidden>Next blank</button>
                 <button id="clear-field-inline" hidden>Clear field</button
-                ><label id="color-label"
+                ><select id="pen-shape" aria-label="Pen shape" hidden>
+                    <option value="free">Freehand</option><option value="line">Line</option>
+                    <option value="arrow">Arrow</option><option value="box">Box</option>
+                  </select><label id="color-label"
                   >Ink
                   <select id="color" aria-label="Ink colour">
                     <option value="#193464">Blue</option>
@@ -393,6 +401,7 @@
               aria-hidden="true"
             ></svg>
             <div id="surface" class="surface"></div>
+            <div id="original-text" hidden></div>
           </div>
         </div>
         <div class="page-bar control-material" role="group" aria-label="Page and zoom">
@@ -453,6 +462,7 @@
     >
       <div id="compact-actions" class="compact-actions"></div>
       <a id="open-completed" target="_blank" rel="noopener" hidden>Open completed PDF</a>
+      <button id="copy-text" aria-pressed="false">Select &amp; highlight text</button>
       <button id="find" aria-haspopup="dialog">Find text &amp; bookmarks</button>
       <button id="page-png">Save page as PNG</button>
       <button id="download-original" hidden>Download original PDF</button>
@@ -635,6 +645,35 @@
         <button id="fill-cancel">Cancel</button>
         <button id="fill-apply" class="primary">Apply changes</button>
       </div>
+    </dialog>
+    <dialog id="organiser" aria-labelledby="organiser-title">
+      <header><h2 id="organiser-title">Organise pages</h2><button id="organiser-close">Close</button></header>
+      <div class="sheet-tools">
+        <button id="add-files">Add PDFs or images</button>
+        <input type="file" id="extra-files" multiple accept=".pdf,.png,.jpg,.jpeg" hidden />
+        <button id="sheet-undo">Undo</button><button id="sheet-redo">Redo</button>
+        <span id="sheet-count"></span>
+      </div>
+      <div id="sheet-grid" aria-label="Pages in download order"></div>
+      <div id="sheet-actions" class="sheet-tools">
+        <label><span>Move to</span> <select id="move-page"></select></label>
+        <button id="turn-page">Rotate 90°</button><button id="duplicate-page">Duplicate</button>
+        <button id="mask-page">Redact</button><button id="remove-page">Remove</button>
+      </div>
+      <div class="sheet-export">
+        <label>Pages to save<input id="sheet-range" placeholder="All, or 1, 3-5" autocomplete="off" maxlength="400" /></label>
+        <label>Format<select id="sheet-format"><option value="standard">Standard PDF</option><option value="compact">Compact PDF</option></select></label>
+        <button id="sheet-save" class="primary">Download copy</button>
+      </div>
+      <p id="sheet-note"></p>
+      <div id="sheet-status" role="status"></div>
+      <div id="sheet-discard" hidden>Discard the changes to this copy? <button id="keep-sheet">Keep working</button><button id="discard-sheet">Discard</button></div>
+    </dialog>
+    <dialog id="mask-dialog" aria-labelledby="mask-title">
+      <header><h2 id="mask-title">Redact a page</h2><button id="mask-cancel">Cancel</button></header>
+      <p>Drag over the whole detail. Leave a margin and check every page before sharing. Only the new copy will be redacted.</p>
+      <div id="mask-stage"></div>
+      <div class="sheet-tools"><button id="mask-undo">Undo box</button><button id="mask-apply" class="primary">Apply boxes</button></div>
     </dialog>
     <dialog id="find-dialog" aria-labelledby="find-title">
       <header>
