@@ -94,3 +94,29 @@ test("release verification refuses a help page whose CSP blocks the motion study
   await assert.rejects(check("default-src 'none'; connect-src 'self';"), /same-origin media CSP/);
   await check("default-src 'none'; connect-src 'self'; media-src 'self';");
 });
+
+test("large media may use the existing retry window without changing integrity checks", async () => {
+  const { transferBudget, verifyStaticAssets } = await import("../scripts/verify-static-assets.mjs");
+  const bytes = Buffer.alloc(4 * 1024 * 1024);
+  assert.equal(transferBudget(bytes.length - 1, 75_000), 10_000);
+  assert.equal(transferBudget(bytes.length, 75_000), 60_000);
+  assert.equal(transferBudget(bytes.length, 8_200.5), 8_200);
+  assert.equal(transferBudget(bytes.length, -1), 0);
+  const calls = [];
+  const results = await verifyStaticAssets({
+    origin: "https://paperwork.loftwah.com", delayMs: 0,
+    assets: [
+      { path: "/small", bytes: Buffer.from("ok") },
+      { path: "/large", bytes, type: "video/mp4" },
+    ],
+    fetchImpl: async (url, { signal }) => {
+      assert.equal(signal.aborted, false);
+      calls.push(url.pathname);
+      if (url.pathname === "/small") return new Response("ok");
+      const headers = { "content-type": "video/mp4" };
+      return new Response(calls.length === 2 ? bytes.subarray(1) : bytes, { headers });
+    },
+  });
+  assert.deepEqual(calls, ["/small", "/large", "/large"]);
+  assert.deepEqual(results.map(r => r.attempt), [1, 2]);
+});

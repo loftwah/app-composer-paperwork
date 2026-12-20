@@ -1,6 +1,15 @@
 // MIT. Retry only bounded propagation failures; every accepted response must match the reviewed bytes.
 import { createHash } from "node:crypto";
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+// A multi-megabyte film can make steady progress for longer than ten seconds.
+// Give it a single longer transfer inside the same overall retry window.
+export function transferBudget(bytes, remainingMs) {
+  return Math.max(0, Math.floor(Math.min(
+    remainingMs,
+    bytes >= 4 * 1024 * 1024 ? 60_000 : 10_000,
+  )));
+}
+
 export async function verifyStaticAssets({
   origin,
   assets,
@@ -21,15 +30,19 @@ export async function verifyStaticAssets({
     ...asset,
     sha256: digest(asset.bytes),
   }));
+  const deadline = performance.now() + attempts * 10_000 + (attempts - 1) * delayMs;
   const verified = [];
   let failures = [];
-  for (let attempt = 1; attempt <= attempts; attempt++) {
+  let attempt = 0;
+  for (attempt = 1; attempt <= attempts; attempt++) {
     const results = await Promise.all(
       pending.map(async (asset) => {
         try {
+          const timeout = transferBudget(asset.bytes.byteLength, deadline - performance.now());
+          if (!timeout) throw Error("static verification window expired");
           const response = await fetchImpl(new URL(asset.path, origin), {
             headers: { "Cache-Control": "no-cache" },
-            signal: AbortSignal.timeout(10000),
+            signal: AbortSignal.timeout(timeout),
           });
           if (!response.ok) throw Error(`HTTP ${response.status}`);
           if (
@@ -83,9 +96,12 @@ export async function verifyStaticAssets({
           attempt: result.attempt,
         });
     if (!pending.length) return verified;
-    if (attempt < attempts) await wait(delayMs);
+    if (attempt < attempts) {
+      if (performance.now() + delayMs >= deadline) break;
+      await wait(delayMs);
+    }
   }
   throw Error(
-    `Served assets did not match after ${attempts} bounded propagation checks: ${failures.join("; ")}`,
+    `Served assets did not match after ${Math.min(attempt, attempts)} bounded propagation checks: ${failures.join("; ")}`,
   );
 }
