@@ -2200,3 +2200,435 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 #find-list div { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; line-height: 1.5; }
 #find-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 #find-layer span { position: absolute; background: #ffb00070; transform-origin: top left; }
+
+body:not(.has-document) :is(#organise, #quick-find) {
+  display: none;
+}
+#quick-find {
+  flex-shrink: 0;
+}
+#pen-shape {
+  min-height: 40px;
+  border: 1px solid var(--control-edge);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+#original-text {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+}
+#original-text > div {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  transform-origin: 0 0;
+  line-height: 1;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+}
+#original-text [data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+#original-text [data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+#original-text [data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+#original-text :is(span, br) {
+  position: absolute;
+  white-space: pre;
+  color: transparent;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: calc(var(--text-scale-factor) * var(--font-height, 0px));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1))
+    scale(var(--min-font-size-inv));
+}
+#original-text span::selection {
+  background: #197bff55;
+  color: transparent;
+}
+:is(#organiser, #mask-dialog) {
+  width: min(950px, calc(100vw - 24px));
+  max-width: none;
+  height: min(820px, calc(100dvh - 32px));
+  max-height: none;
+  padding: 20px;
+  color: var(--text);
+  background: var(--surface);
+}
+:is(#organiser, #mask-dialog)[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+}
+:is(#organiser, #mask-dialog) header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:is(#organiser, #mask-dialog) h2 {
+  font-size: 22px;
+  margin: 0;
+}
+:is(#organiser, #mask-dialog) p,
+#sheet-count,
+#sheet-status {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+#sheet-status:not(:empty) {
+  color: var(--text);
+  font-weight: 600;
+}
+#sheet-status:empty {
+  display: none;
+}
+.sheet-tools,
+.sheet-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sheet-tools label {
+  font-size: 14px;
+}
+#sheet-count {
+  margin-left: auto;
+}
+#sheet-grid {
+  display: grid;
+  grid-auto-rows: 192px;
+  grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+  align-content: start;
+  overflow: auto;
+  flex: 1 0 190px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  gap: 10px;
+}
+#sheet-grid:not(:has(button)) {
+  display: block;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#sheet-grid button {
+  display: grid;
+  grid-template-rows: 128px 20px 18px;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr);
+}
+#sheet-grid button[aria-pressed="true"] {
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
+  background: var(--paper);
+}
+#sheet-grid button span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  height: 128px;
+  margin-bottom: 4px;
+}
+#sheet-grid canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+#sheet-grid small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  color: var(--muted);
+}
+#organiser :is(select, input:not([hidden])) {
+  color: var(--text);
+  background: var(--bg);
+  min-height: 44px;
+  border: 1px solid var(--control-edge);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 16px;
+  min-width: 0;
+}
+.sheet-export {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  align-items: end;
+}
+.sheet-export label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+}
+#mask-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: var(--bg);
+}
+#mask-stage div {
+  position: relative;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+#mask-stage canvas {
+  display: block;
+  max-width: 100cqw;
+  max-height: 100cqh;
+}
+#mask-stage span {
+  position: absolute;
+  background: black;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  :root body.has-document .app-header {
+    gap: 0 6px;
+    padding: 2px 8px;
+  }
+  .has-document .wordmark {
+    min-height: 36px;
+    font-size: 16px;
+  }
+  .has-document .document-meta {
+    min-width: 0;
+    flex: 1;
+  }
+  .has-document #quick-find {
+    order: 1;
+  }
+  .has-document .header-actions {
+    order: 2;
+    gap: 2px;
+  }
+  .has-document .header-actions button {
+    padding-inline: 5px;
+  }
+  .context-bar:has(#pen-shape:not([hidden])) .context-copy {
+    display: none;
+  }
+  .context-options #pen-shape {
+    max-width: 104px;
+  }
+  .context-bar:has(#pen-shape:not([hidden])) .context-options {
+    width: 100%;
+    justify-content: space-between;
+  }
+  :is(#organiser, #mask-dialog) {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    padding: 12px 10px max(12px, env(safe-area-inset-bottom));
+  }
+  :is(#organiser, #mask-dialog)[open] {
+    gap: 8px;
+  }
+  #sheet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px;
+    gap: 6px;
+  }
+  #sheet-grid:has(button:only-child) {
+    grid-template-columns: 1fr;
+  }
+  #sheet-actions,
+  .sheet-tools,
+  .sheet-export {
+    gap: 6px;
+  }
+  #organiser button {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  #sheet-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #sheet-actions label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #sheet-actions label select {
+    flex: 1;
+  }
+  #sheet-actions #remove-page {
+    grid-column: span 2;
+  }
+  #sheet-save {
+    width: 100%;
+  }
+  #sheet-note,
+  #sheet-status {
+    font-size: 13px;
+  }
+}
+@media (max-width: 359px) {
+  .has-document .header-actions button {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+  .context-bar:has(#pen-shape:not([hidden])) .context-options label {
+    font-size: 0;
+    gap: 0;
+  }
+  #sheet-count {
+    display: none;
+  }
+}
+@media (min-width: 701px) {
+  .context-bar {
+    padding-block: 3px;
+  }
+  .context-options button {
+    min-height: 44px;
+  }
+  .context-bar:not([data-selection="text"]) .context-copy {
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+  @media (max-width: 1050px) {
+    #tool-hint {
+      display: none;
+    }
+    .has-document .app-header {
+      gap: 8px;
+      padding-inline: 8px;
+    }
+    .has-document .header-actions {
+      gap: 4px;
+    }
+    .has-document .header-actions button {
+      padding-inline: 8px;
+    }
+    .has-document .wordmark span {
+      display: none;
+    }
+  }
+}
+@media (max-width: 369px) {
+  .page-bar {
+    inline-size: calc(100% - 4px);
+    gap: 0;
+    padding-inline: 2px;
+    flex-wrap: nowrap;
+  }
+  .zoom-controls output {
+    min-width: 35px;
+    font-size: 11px;
+  }
+  .page-bar button {
+    padding-inline: 5px;
+  }
+}
+#organiser .sheet-tools button:not(:disabled),
+#mask-undo:not(:disabled) {
+  background: var(--paper);
+}
+#organiser .sheet-tools button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+#sheet-grid button:hover {
+  border-color: var(--focus);
+}
+#sheet-grid button[aria-pressed="true"] strong {
+  color: var(--focus);
+}
+#organiser #remove-page {
+  margin-left: auto;
+}
+#organiser #sheet-discard {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#mask-dialog .sheet-tools {
+  justify-content: space-between;
+}
+#sheet-grid button.drop-target {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+#sheet-grid button > * {
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  #sheet-actions {
+    grid-template-columns: minmax(108px, 1.25fr) 1fr 1fr;
+  }
+  #sheet-actions label {
+    font-size: 12px;
+  }
+  #sheet-actions #move-page {
+    padding-inline: 3px;
+  }
+  #sheet-actions #remove-page {
+    margin-left: 0;
+    grid-column: span 1;
+  }
+  #sheet-actions #mask-page {
+    grid-column: span 2;
+  }
+  #sheet-actions button {
+    white-space: nowrap;
+  }
+  .context-bar:has(#highlight-copy:not([hidden])) .context-copy {
+    display: none;
+  }
+}
+@media (min-width: 701px) {
+  :root body.has-document .app-header {
+    padding-block: 6px;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .toolbar {
+    padding-inline: 6px;
+    gap: 6px;
+  }
+  .tools {
+    flex: 1;
+    justify-content: space-evenly;
+  }
+  .tools button {
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px 5px;
+  }
+  .tools button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .tools button span {
+    font-size: 11px;
+  }
+  .history {
+    padding-left: 5px;
+  }
+}

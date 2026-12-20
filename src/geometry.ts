@@ -234,3 +234,31 @@ export function resizeBox(
     h: Math.max(minSize, Math.min(pageHeight - original.y, original.h + dy)),
   };
 }
+
+export function penPath(
+  shape: string,
+  start: Point,
+  end: Point,
+  size: number,
+  width: number,
+  height: number,
+) {
+  if (shape === "box")
+    return [
+      start,
+      { x: end.x, y: start.y },
+      end,
+      { x: start.x, y: end.y },
+      start,
+    ];
+  if (shape !== "arrow") return [start, end];
+  const dx = end.x - start.x,
+    dy = end.y - start.y;
+  const length = Math.min(Math.hypot(dx, dy) * 0.45, 8 + size * 3);
+  const angle = Math.atan2(dy, dx);
+  const wing = (offset: number) => ({
+    x: Math.max(0, Math.min(width, end.x - length * Math.cos(angle + offset))),
+    y: Math.max(0, Math.min(height, end.y - length * Math.sin(angle + offset))),
+  });
+  return [start, end, wing(0.48), end, wing(-0.48)];
+}

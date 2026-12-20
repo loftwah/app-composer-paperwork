@@ -27,6 +27,8 @@ Open a PDF, or Try a sample. Select fills native fields and moves additions. Pen
 
 The [Linkarooie workshop ballot](https://paperwork.loftwah.com/?sample=workshop) comes with five editable fields for two initial counts, the reason and the two counts after a new event. [Run the matching Academy lesson](https://maestro.loftwah.com/depot-academy/linkarooie.html#ci). Regenerate the file with `node scripts/moss-workshop-ballot.mjs DIAGRAM.png public/examples/moss-workshop-ballot.pdf` using the [pinned event-trays v1 picture](https://github.com/loftwah/app-composer/blob/fe055fee738e29d75a7540b893e6b338a616dcff/public/diagrams/event-trays/linkarooie-trays-v1.png).
 
+Choose Pages to build a separate PDF with your edits. Add PDFs or images, rotate, move, duplicate or remove pages, then download the whole list or a range. Standard copies keep plain pages as PDF content and render annotated pages as images. Compact and redacted copies render every included page as an image. Redaction applies only to the copy. Check every occurrence in the downloaded file before sharing. Save PDF keeps the original document structure and native fields.
+
 In More → Find text & bookmarks (Ctrl/⌘ F outside a field), search the original PDF text across pages. Select a result to see its position on the page. Clear the search to see internal bookmarks, or choose Read page as text to copy a passage. Search shows up to 200 matches. Scans need an existing text layer. The highlight estimates the position within a line and stays out of downloads.
 
 More → Save page as PNG downloads the current page with your edits. Use Save PDF to keep the whole document and its editable fields.
@@ -54,6 +56,8 @@ python tests/fixtures/paperwork-fixtures/verify_output.py --fixture-only
 node scripts/browser-check.mjs
 # With the built site running on port 4264
 node scripts/check-reader.mjs
+node scripts/check-pages.mjs
+python scripts/verify-pages.py
 python tests/fixtures/paperwork-fixtures/verify_output.py \
   --completed output/acceptance/paperwork-lab-interactive-mixed-completed.pdf \
   --expected-values tests/fixtures/paperwork-fixtures/expected-fields-example.json \

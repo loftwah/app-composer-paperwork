@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  penPath,
   centeredBox,
   circleDragBox,
   circleRadius,
@@ -161,4 +162,21 @@ test("clamping a too-large box shrinks it to the page instead of hiding content"
   const box = clampBox({ x: 10, y: 10, w: 700, h: 900 }, 595, 842);
   assert.deepEqual(box, { x: 0, y: 0, w: 595, h: 842 });
   assert.equal(circleRadius({ x: 0, y: 0, w: 60, h: 60, size: 4 }), 28);
+});
+
+test("pen shapes use one editable stroke and keep arrowheads on paper", () => {
+  const start = { x: 15, y: 20 },
+    end = { x: 90, y: 70 };
+  assert.deepEqual(penPath("line", start, end, 2, 100, 100), [start, end]);
+  assert.deepEqual(penPath("box", start, end, 2, 100, 100), [
+    start,
+    { x: 90, y: 20 },
+    end,
+    { x: 15, y: 70 },
+    start,
+  ]);
+  const arrow = penPath("arrow", start, { x: 100, y: 0 }, 5, 100, 100);
+  assert.equal(arrow.length, 5);
+  assert.deepEqual(arrow[1], arrow[3]);
+  assert(arrow.every((p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100));
 });
