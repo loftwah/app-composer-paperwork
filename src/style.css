@@ -2995,3 +2995,68 @@ body:not(.has-document) :is(#organise, #quick-find, #read) {
   border-bottom: 1px solid var(--line);
   font-size: 14px;
 }
+
+/* Keep the print sheet and all previews opaque. Only small control groups
+   float above the work. Keep the document's position unchanged. */
+#start-solid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+#start-solid::before, #solid-controls::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  flex: none;
+}
+#solid-controls { display: flex; align-items: center; gap: 8px; }
+:is(#start-solid, #solid-controls)[aria-pressed="true"]::before {
+  background: currentColor;
+}
+#start-solid[aria-pressed="true"] { border-color: var(--focus); }
+.import-help strong { color: var(--focus); }
+body:not(.has-document) .wordmark {
+  min-height: 44px;
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  letter-spacing: -.05em;
+}
+body:not(.has-document) .wordmark img {
+  width: clamp(26px, 3vw, 36px);
+  height: auto;
+}
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root body :is(.signature-picker, .shortcuts-panel, .control-material) {
+    border-color: var(--control-edge);
+    box-shadow: var(--control-shadow);
+  }
+  .toolbar { box-shadow: inset 0 1px var(--line); }
+  .toolbar-options { box-shadow: 0 1px var(--line), 0 5px 14px #10111416; }
+  .tools button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--focus); }
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media screen and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+    :root[data-material="system"] body :is(.signature-picker, .shortcuts-panel, .page-bar, .document-menu, .paper-intake, .toolbar-options) {
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(9px);
+    }
+  }
+}
+@media (forced-colors: active) {
+  :is(#start-solid, #solid-controls)[aria-pressed="true"]::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+    border-color: ButtonText;
+  }
+  [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .toolbar-options, .toolbar { border-bottom: 1px solid CanvasText; }
+}
+
+/* Leave a usable strip of page at high zoom and in phone landscape.
+   Reach the lower bar by scrolling instead of squeezing the PDF to zero. */
+@media screen and (max-height: 32rem) {
+  body.has-document { min-height: 34rem; overflow-y: auto; }
+  .workspace { overscroll-behavior-y: auto; }
+}

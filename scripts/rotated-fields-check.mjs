@@ -182,6 +182,11 @@ try {
     await page.locator('#page[data-rendered="0"]').waitFor();
     assert.equal(await page.locator('[data-kind="tick"]').count(), 1);
     assert.equal(await circle.count(), 1);
+    await page.locator("#review").click();
+    await page.locator("#review-search").fill("overlaps");
+    assert.equal(await page.locator("#review-list button:visible").count(), 0,
+      angle + "° keyboard marks overlap a field after moving and resizing");
+    await page.locator("#review-close").click();
     const promise = page.waitForEvent("download");
     await page.locator("#save").click();
     const download = await promise;

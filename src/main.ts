@@ -986,15 +986,15 @@ function checkFieldOverlap(item?: Addition) {
   if (coveredField(item)) status(overlapMessage);
   else if (message.textContent === overlapMessage) message.dataset.visible = "false";
 }
-function coveredField(item: Addition) {
+function coveredField(item: Addition, margin = 0) {
   if (!doc || item.kind === "ink") return;
   const box = itemBounds(item);
   const viewport = doc.viewports[item.page];
   return doc.widgets[item.page].find(({ rect }) => {
     const [x, y] = viewport.convertToViewportPoint(rect[0], rect[1]);
     const [right, bottom] = viewport.convertToViewportPoint(rect[2], rect[3]);
-    return box.x < Math.max(x, right) && box.x + box.w > Math.min(x, right) &&
-      box.y < Math.max(y, bottom) && box.y + box.h > Math.min(y, bottom);
+    return box.x - margin < Math.max(x, right) && box.x + box.w + margin > Math.min(x, right) &&
+      box.y - margin < Math.max(y, bottom) && box.y + box.h + margin > Math.min(y, bottom);
   });
 }
 function textHeight(item: Addition): number {
@@ -2047,7 +2047,31 @@ $("page").onkeydown = (event) => {
   ) {
     event.preventDefault();
     const viewport = doc.viewports[pageIndex];
-    place({ x: viewport.width * 0.3, y: viewport.height * 0.3 });
+    // Enter has no pointer position. Try nearby open space before falling back
+    // to the usual starting point and the existing overlap warning.
+    const origin = { x: viewport.width * 0.3, y: viewport.height * 0.3 };
+    if (tool === "tick" || tool === "circle" || tool === "image") {
+      const existing = state.additions.filter(item => item.page === pageIndex).map(itemBounds);
+      const margin = 16;
+      for (const row of [0, 1, -1, 2, 3]) {
+        for (const column of [0, 1, -1, 2, 3]) {
+          const point = {
+            x: origin.x + column * viewport.width * 0.16,
+            y: origin.y + row * viewport.height * 0.16,
+          };
+          const candidate = placementFor(tool, point);
+          if (!candidate || coveredField(candidate, margin)) continue;
+          const box = itemBounds(candidate);
+          if (existing.some(other =>
+            box.x - margin < other.x + other.w && box.x + box.w + margin > other.x &&
+            box.y - margin < other.y + other.h && box.y + box.h + margin > other.y
+          )) continue;
+          place(point);
+          return;
+        }
+      }
+    }
+    place(origin);
   }
 };
 function undo() {
@@ -3070,7 +3094,9 @@ button("save").onclick = () => {
 button("print").onclick = () => {
   void save(true);
 };
+let themeChosen = false;
 button("theme").onclick = () => {
+  themeChosen = true;
   const dark = document.documentElement.dataset.theme !== "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   button("theme").setAttribute("aria-pressed", String(dark));
@@ -3079,14 +3105,15 @@ const materialKey = "paperwork:control-material";
 const materialButton = button("solid-controls");
 function setSolidControls(solid: boolean) {
   document.documentElement.dataset.material = solid ? "solid" : "system";
-  materialButton.setAttribute("aria-pressed", String(solid));
+  for (const control of [materialButton, button("start-solid")])
+    control.setAttribute("aria-pressed", String(solid));
 }
 try {
   setSolidControls(localStorage.getItem(materialKey) === "solid");
 } catch {
   setSolidControls(false);
 }
-materialButton.onclick = () => {
+button("start-solid").onclick = materialButton.onclick = () => {
   const solid = materialButton.getAttribute("aria-pressed") !== "true";
   setSolidControls(solid);
   try {
@@ -3239,7 +3266,7 @@ window.addEventListener("drop", (e) => {
     void loadFile(file, stamp);
   });
 });
-function applyConfiguration(config: ReturnType<typeof validateConfiguration>) {
+function applyConfiguration(config: ReturnType<typeof validateConfiguration>, initial = false) {
   const mark = document.querySelector<HTMLAnchorElement>(".wordmark")!;
   $("app-title").textContent = config.title;
   mark.title = config.title;
@@ -3247,6 +3274,7 @@ function applyConfiguration(config: ReturnType<typeof validateConfiguration>) {
   document.title =
     config.title + " — Fill, sign and edit PDFs in your browser";
   document.querySelector(".start > p")!.textContent = config.intro;
+  if (initial && themeChosen) return;
   document.documentElement.dataset.theme =
     config.theme === "daylight" ? "light" : "dark";
   button("theme").setAttribute(
@@ -3297,7 +3325,7 @@ async function boot() {
     const text = await response.text();
     if (text.length > 2048) throw Error("configuration too large");
     const config = validateConfiguration(JSON.parse(text));
-    applyConfiguration(config);
+    applyConfiguration(config, true);
   } catch {
     status("Using the default editor settings.");
   }

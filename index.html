@@ -110,6 +110,7 @@
           <div class="start-actions">
             <button id="start-pages" type="button" aria-haspopup="dialog">Combine PDFs or images</button>
             <button id="sample" type="button">Try a sample</button>
+            <button id="start-solid" type="button" aria-pressed="false">Solid controls</button>
             <p class="privacy">Your documents and signatures stay in this browser.</p>
           </div>
           <div id="import-help" class="import-help" hidden>
@@ -780,8 +781,8 @@
         <button id="use-drawing" class="primary" disabled>Use drawing</button>
       </div>
     </dialog>
-    <dialog id="replace-dialog">
-      <h2>Open a different PDF?</h2>
+    <dialog id="replace-dialog" aria-labelledby="replace-heading">
+      <h2 id="replace-heading">Open a different PDF?</h2>
       <p>
         Your current edits will be cleared. Save your completed PDF first if you
         need it.

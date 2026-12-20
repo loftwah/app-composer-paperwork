@@ -91,18 +91,25 @@ p {
   color: #c6c8cf;
 }
 
-@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
-  body {
-    background-image: radial-gradient(ellipse 100% 40rem at 0 -12rem, transparent 73%, #762aff 94%, #ff2779 98%, #ffcd92 99%, transparent 99.5%),
-      radial-gradient(ellipse 92% 36rem at 102% 0, transparent 83%, #2793ff 97%, #09ffe3 99%, transparent 99.5%),
-      linear-gradient(145deg, #2f0667, #120a30 40%, #5d0d40 68%, transparent);
-  }
-  main {
-    padding: clamp(18px, 4vw, 48px);
-    border-radius: 24px;
-    background: linear-gradient(125deg, #36efff39, transparent 20%, #ff2a991f), #100c2be3;
-    box-shadow: 0 18px 44px -14px #12042d80;
-    backdrop-filter: blur(20px) saturate(145%);
-  }
-  main h1 { margin-top: 0; text-shadow: -.035em .03em #00dfff9c, .035em .055em #ff308e92; }
+/* Reading stays opaque, even on a browser without a transparency preference. */
+body { color-scheme: dark; overflow-wrap: anywhere; }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-block-end: 2px solid #fc5b05;
+}
+header a { gap: .6rem; font-weight: 700; }
+header .press { width: min(32%, 164px); object-fit: contain; }
+a { max-width: 100%; }
+a:hover { text-decoration: underline; }
+h1 { letter-spacing: -.04em; text-wrap: balance; }
+@media (prefers-color-scheme: light) {
+  body { color-scheme: light; background: white; color: #202125; }
+  p, .studio-study figcaption { color: #414550; }
+  a { color: #993400; }
+  a:focus-visible { outline-color: currentColor; }
+}
+@media (forced-colors: active) {
+  a { text-decoration: underline; }
 }
