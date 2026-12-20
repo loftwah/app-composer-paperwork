@@ -1,0 +1,306 @@
+import { TextLayer } from "pdfjs-dist";
+import { loadPdf, type OpenDocument, type Snapshot } from "./document.ts";
+import { exportDocument } from "./export.ts";
+import { pagePicker } from "./page-picker.ts";
+import { findDialog } from "./find.ts";
+
+const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+const dialog = get<HTMLDialogElement>("reader");
+const scroll = get("reading-pages"),
+  rail = get("reading-rail");
+const position = get<HTMLSelectElement>("reading-position");
+const button = (id: string) => get<HTMLButtonElement>(id);
+const bar = get("reading-bar");
+
+export function readDocument(
+  doc: OpenDocument,
+  state: Snapshot,
+  start: number,
+  fraction: number,
+  edit: (index: number, fraction: number) => void,
+) {
+  if (dialog.open) return;
+  let active = true,
+    current = start,
+    zoom = 1,
+    width = 0,
+    height = 0;
+  // A short landscape page can share the viewport with the next page.
+  // Keep a deliberate jump selected until the reader scrolls vertically.
+  let jumpTop: number | undefined;
+  let job: ReturnType<typeof loadPdf> | undefined;
+  let releaseRail: (() => void) | undefined;
+  let resize: ResizeObserver | undefined;
+  let cancel: (() => void) | undefined;
+  let raf = 0,
+    zoomTimer = 0;
+  const sheets: HTMLElement[] = [];
+  const hit = document.createElement("div");
+  hit.className = "reading-hit";
+  hit.setAttribute("aria-hidden", "true");
+  const status = get("reading-status");
+  status.hidden = false;
+  status.textContent = "Preparing your pages…";
+  bar.inert = true;
+  scroll.hidden = true;
+  rail.hidden = true;
+  get("reading-name").textContent = doc.name;
+  dialog.showModal();
+  const close = () => {
+    active = false;
+    clearTimeout(zoomTimer);
+    cancelAnimationFrame(raf);
+    cancel?.();
+    resize?.disconnect();
+    releaseRail?.();
+    void job?.destroy().catch(() => {});
+    scroll.onscroll = scroll.onpointerdown = null;
+    dialog.onkeydown = dialog.oncancel = null;
+    position.onchange = null;
+    for (const control of dialog.querySelectorAll("button"))
+      control.onclick = null;
+    scroll.replaceChildren();
+    position.replaceChildren();
+    get("reading-name").textContent = "";
+    dialog.close();
+  };
+  button("reading-close").onclick = close;
+  dialog.oncancel = (e) => {
+    e.preventDefault();
+    close();
+  };
+  function offset(i: number) {
+    const sheet = sheets[i];
+    return Math.min(
+      1,
+      Math.max(
+        0,
+        (scroll.scrollTop + 12 - sheet.offsetTop) / sheet.offsetHeight,
+      ),
+    );
+  }
+  function mark(i: number) {
+    if (!sheets[i]) return;
+    current = i;
+    position.value = String(i);
+    const control = rail.children[i] as HTMLElement | undefined;
+    if (!control || control.hasAttribute("aria-current")) return;
+    rail.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    control.setAttribute("aria-current", "page");
+    if (
+      control.offsetTop < rail.scrollTop ||
+      control.offsetTop + control.offsetHeight >
+        rail.scrollTop + rail.clientHeight
+    )
+      rail.scrollTop =
+        control.offsetTop - (rail.clientHeight - control.offsetHeight) / 2;
+  }
+  function jump(i: number, part = 0) {
+    if (!sheets[i]) return;
+    scroll.scrollTo(
+      0,
+      sheets[i].offsetTop - 12 + part * sheets[i].offsetHeight,
+    );
+    jumpTop = scroll.scrollTop;
+    mark(i);
+    refresh();
+  }
+  const openFind = findDialog(async (source, i) => {
+    if (!active || source !== doc) return false;
+    jump(i);
+    sheets[i].append(hit);
+    return true;
+  }, hit);
+  const pending = new Set<number>();
+  const painted = new Set<number>();
+  let running = false,
+    revision = 0,
+    drawing = -1;
+  async function paint() {
+    if (running || !job) return;
+    running = true;
+    try {
+      const pdf = await job.promise;
+      while (active && pending.size) {
+        const i = pending.values().next().value!;
+        pending.delete(i);
+        const sheet = sheets[i],
+          token = revision;
+        drawing = i;
+        painted.add(i);
+        const valid = () => active && token === revision && painted.has(i);
+        try {
+          const page = await pdf.getPage(i + 1);
+          if (!valid()) continue;
+          const scale = sheet.clientWidth / doc.viewports[i].width;
+          const density = Math.min(
+            devicePixelRatio || 1,
+            2,
+            Math.sqrt(4_000_000 / (sheet.clientWidth * sheet.clientHeight)),
+            8192 / Math.max(sheet.clientWidth, sheet.clientHeight),
+          );
+          const viewport = page.getViewport({ scale: scale * density });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const task = page.render({ canvas, viewport });
+          cancel = () => task.cancel();
+          await task.promise;
+          if (!valid()) continue;
+          sheet.prepend(canvas);
+          const layer = document.createElement("div");
+          layer.className = "reading-text";
+          const container = document.createElement("div");
+          container.style.setProperty(
+            "--total-scale-factor",
+            String(scale * viewport.userUnit),
+          );
+          layer.append(container);
+          sheet.append(layer);
+          const text = new TextLayer({
+            container,
+            viewport: page.getViewport({ scale }),
+            textContentSource: page.streamTextContent(),
+          });
+          cancel = () => text.cancel();
+          await text.render();
+        } catch {
+          if (valid() && !sheet.querySelector("canvas"))
+            sheet.append(
+              "Couldn’t display page " + (i + 1) + ". Try the editor.",
+            );
+        } finally {
+          cancel = undefined;
+          drawing = -1;
+        }
+      }
+    } finally {
+      running = false;
+    }
+  }
+  function clear(i: number) {
+    painted.delete(i);
+    if (drawing === i) cancel?.();
+    const sheet = sheets[i];
+    const canvas = sheet.querySelector("canvas");
+    if (canvas) canvas.width = canvas.height = 0;
+    for (const node of Array.from(sheet.childNodes))
+      if (node !== hit) node.remove();
+  }
+  function refresh() {
+    if (!active || !sheets.length) return;
+    const top = scroll.scrollTop,
+      bottom = top + scroll.clientHeight;
+    const visible: number[] = [],
+      near: number[] = [];
+    for (const [i, s] of sheets.entries()) {
+      const y = s.offsetTop,
+        end = y + s.offsetHeight;
+      if (end > top && y < bottom) visible.push(i);
+      else if (end > top - 400 && y < bottom + 400) near.push(i);
+      else if (painted.has(i)) clear(i);
+    }
+    if (jumpTop !== top) jumpTop = undefined;
+    const anchor = top + scroll.clientHeight * 0.45;
+    const atEnd = bottom >= scroll.scrollHeight - 2 && top > 0;
+    const first = atEnd
+      ? visible.at(-1)
+      : visible.find(
+          (i) => sheets[i].offsetTop + sheets[i].offsetHeight > anchor,
+        );
+    if (first !== undefined && jumpTop === undefined) mark(first);
+    pending.clear();
+    // Paint visible pages first. Discard canvases and text outside the buffer.
+    for (const i of [...visible, ...near]) if (!painted.has(i)) pending.add(i);
+    void paint();
+  }
+  function layout(part: number) {
+    width = scroll.clientWidth;
+    height = scroll.clientHeight;
+    const target = Math.max(1, Math.min(920, width - 24) * zoom);
+    for (const [i, sheet] of sheets.entries()) {
+      const v = doc.viewports[i];
+      sheet.style.width = target + "px";
+      sheet.style.height = Math.max(1, (target * v.height) / v.width) + "px";
+    }
+    revision++;
+    for (const i of painted) clear(i);
+    jump(current, part);
+  }
+  function magnify(value: number) {
+    const part = offset(current);
+    zoom = Math.max(1, Math.min(3, value));
+    button("reading-minus").disabled = zoom <= 1;
+    button("reading-plus").disabled = zoom >= 3;
+    button("reading-fit").textContent =
+      zoom === 1 ? "Fit" : Math.round(zoom * 100) + "%";
+    layout(part);
+  }
+  async function prepare() {
+    try {
+      const bytes = await exportDocument(doc, state);
+      if (!active) return;
+      job = loadPdf(bytes);
+      const pdf = await job.promise;
+      if (!active) return;
+      const reader = { ...doc, pdf };
+      status.hidden = true;
+      scroll.hidden = false;
+      rail.hidden = pdf.numPages < 2;
+      for (let i = 0; i < pdf.numPages; i++) {
+        const sheet = document.createElement("section");
+        sheet.setAttribute("aria-label", "Page " + (i + 1));
+        sheet.dataset.page = String(i + 1);
+        sheets.push(sheet);
+        scroll.append(sheet);
+        position.add(new Option(`Page ${i + 1} of ${pdf.numPages}`, String(i)));
+      }
+      if (!rail.hidden)
+        releaseRail = pagePicker(rail, reader, state, -1, (i) => jump(i));
+      position.onchange = () => jump(Number(position.value));
+      button("reading-edit").onclick = () => {
+        const part = offset(current);
+        close();
+        edit(current, part);
+      };
+      button("reading-minus").disabled = true;
+      button("reading-plus").disabled = false;
+      button("reading-fit").textContent = "Fit";
+      button("reading-minus").onclick = () => magnify(zoom - 0.25);
+      button("reading-plus").onclick = () => magnify(zoom + 0.25);
+      button("reading-fit").onclick = () => magnify(1);
+      button("reading-find").onclick = () => openFind(doc, current);
+      dialog.onkeydown = (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          openFind(doc, current);
+        }
+      };
+      scroll.onpointerdown = () => hit.replaceChildren();
+      scroll.onscroll = () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(refresh);
+      };
+      bar.inert = false;
+      layout(fraction);
+      scroll.focus({ preventScroll: true });
+      resize = new ResizeObserver(() => {
+        if (width === scroll.clientWidth && height === scroll.clientHeight)
+          return;
+        clearTimeout(zoomTimer);
+        zoomTimer = window.setTimeout(() => {
+          if (active) layout(offset(current));
+        }, 100);
+      });
+      resize.observe(scroll);
+    } catch (error) {
+      if (active)
+        status.textContent =
+          error instanceof Error
+            ? error.message
+            : "Couldn’t prepare the pages. Close to return to the editor.";
+    }
+  }
+  void prepare();
+}

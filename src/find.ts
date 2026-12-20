@@ -28,9 +28,9 @@ function locate(
   runs: Run[],
   from: number,
   to: number,
+  layer: HTMLElement,
 ) {
   const viewport = doc.viewports[index];
-  const layer = document.getElementById("find-layer")!;
   layer.replaceChildren();
   for (const { start, end, item } of runs) {
     if (!item.str.trim()) continue;
@@ -64,6 +64,7 @@ function locate(
 
 export function findDialog(
   jump: (source: OpenDocument, index: number) => Promise<boolean>,
+  layer = document.getElementById("find-layer")!,
 ) {
   const dialog = document.querySelector<HTMLDialogElement>("#find-dialog")!;
   const input = dialog.querySelector("input")!;
@@ -169,7 +170,7 @@ export function findDialog(
               (run) => run.end > start && run.start < end,
             );
             const row = result(i, "Page " + (i + 1), () =>
-              locate(doc, i, matched, start, end),
+              locate(doc, i, matched, start, end, layer),
             );
             const snippet = document.createElement("span");
             const hit = document.createElement("mark");
