@@ -38,10 +38,10 @@ for (const [engine, width] of [
     const click = (id) => (mobile ? page.tap(id) : page.click(id));
     const shot = (name) =>
       page.screenshot({ path: out + "/" + width + "-" + name + ".png" });
-    const download = async (name) => {
+    const download = async (name, control = "#sheet-save") => {
       const [file] = await Promise.all([
         page.waitForEvent("download"),
-        click("#sheet-save"),
+        click(control),
       ]);
       const path = out + "/" + width + "-" + name + ".pdf";
       await file.saveAs(path);
@@ -91,6 +91,25 @@ for (const [engine, width] of [
     await shot("editor");
     await click("#organise");
     await page.waitForSelector("#sheet-grid canvas");
+    await click("#sheet-grid button:nth-child(2)");
+    await click("#range-pick");
+    assert.equal(await page.inputValue("#sheet-range"), "2");
+    await click("#range-pick");
+    assert.equal(await page.inputValue("#sheet-range"), "");
+    await page.fill("#sheet-range", "2");
+    await click("#turn-page");
+    assert.equal(await page.inputValue("#sheet-range"), "2");
+    await click("#sheet-undo");
+    await click("#sheet-grid button:nth-child(2)");
+    await page.selectOption("#move-page", "0");
+    assert.equal(await page.inputValue("#sheet-range"), "1");
+    await click("#remove-page");
+    await click("#sheet-save");
+    await page.getByText(/chosen page was removed/).waitFor();
+    await click("#sheet-undo");
+    await click("#sheet-undo");
+    assert.equal(await page.inputValue("#sheet-range"), "2");
+    await page.fill("#sheet-range", "");
     await page.setInputFiles("#extra-files", extra);
     await page.waitForFunction(
       () => document.querySelectorAll("#sheet-grid button").length === 6,
@@ -132,7 +151,21 @@ for (const [engine, width] of [
     await click("#sheet-save");
     await page.getByText(/Use page numbers/).waitFor();
     await page.fill("#sheet-range", "1-2, 6");
-    const copy = await download("extract");
+    await click("#sheet-preview");
+    await page.waitForSelector("#copy-stage canvas");
+    await click("#copy-next");
+    await page.waitForSelector("#copy-stage canvas");
+    assert.equal(await page.inputValue("#copy-position"), "1");
+    await click("#copy-zoom");
+    await shot("zoom");
+    await click("#copy-prev");
+    await page.waitForSelector("#copy-stage canvas");
+    assert.equal(
+      await page.getAttribute("#copy-zoom", "aria-pressed"),
+      "false",
+    );
+    await shot("preview");
+    const copy = await download("extract", "#copy-download");
     assert.equal(copy.getPageCount(), 3);
     assert.equal(copy.getPage(0).getRotation().angle, 90);
     await page.fill("#sheet-range", "1,1");
@@ -146,6 +179,8 @@ for (const [engine, width] of [
     await page.selectOption("#sheet-format", "compact");
     assert.equal((await download("compact")).getPageCount(), 1);
     await page.selectOption("#sheet-format", "standard");
+    await click("#sheet-grid button:first-child");
+    await click("#duplicate-page");
     await click("#sheet-grid button:first-child");
     await click("#mask-page");
     await page.waitForSelector("#mask-stage canvas");
@@ -163,8 +198,23 @@ for (const [engine, width] of [
     await page.mouse.up();
     await shot("mask");
     await click("#mask-apply");
-    await page.fill("#sheet-range", "1, 6");
-    assert.equal((await download("redacted")).getPageCount(), 2);
+    assert.equal(await page.inputValue("#sheet-range"), "1");
+    await page.fill("#sheet-range", "1,2");
+    await click("#sheet-save");
+    await page.getByText(/Uncovered duplicates/).waitFor();
+    await click("#copy-back");
+    await page.fill("#sheet-range", "7");
+    await click("#sheet-save");
+    await page.getByText(/leaves out all redacted pages/).waitFor();
+    await click("#copy-back");
+    await page.fill("#sheet-range", "1, 7");
+    await click("#sheet-save");
+    await page.waitForSelector("#copy-stage canvas");
+    await shot("review");
+    assert.equal(
+      (await download("redacted", "#copy-download")).getPageCount(),
+      2,
+    );
     await click("#organiser-close");
     await click("#discard-sheet");
     assert.equal(

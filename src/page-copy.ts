@@ -4,6 +4,7 @@ import { LIMITS, openDocument, type OpenDocument } from "./document.ts";
 export type Source = Pick<OpenDocument, "pdf" | "name" | "bytes">;
 export type Mask = { x: number; y: number; w: number; h: number };
 export type Sheet = {
+  id: symbol;
   source: Source;
   index: number;
   turn: number;

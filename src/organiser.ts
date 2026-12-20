@@ -1,3 +1,4 @@
+import { previewCopy } from "./copy-preview.ts";
 import {
   LIMITS,
   loadPdf,
@@ -60,12 +61,75 @@ async function paint() {
     painting = false;
   }
 }
+// Blank means all. An explicit selection follows the same sheets through
+// moves, replacements and undo, preserving the order and any repeated pages.
+const missingPage = "A chosen page was removed. Undo or enter a new range.";
+let chosen: symbol[] | undefined;
+function selectedSheets() {
+  if (!chosen) {
+    if (range.value.trim())
+      throw Error(
+        "Use page numbers in the list, such as 1, 3-5. Choose up to 100 pages.",
+      );
+    return plan.pages;
+  }
+  return chosen.map((id) => {
+    const sheet = plan.pages.find((s) => s.id === id);
+    if (!sheet) throw Error(missingPage);
+    return sheet;
+  });
+}
+let enteredPositions = "";
+button("range-pick").onclick = () => {
+  range.value = range.value.trim() ? "" : String(plan.at + 1);
+  range.dispatchEvent(new Event("input"));
+};
+range.oninput = () => {
+  chosen = undefined;
+  message.textContent = "";
+  try {
+    if (range.value.trim()) {
+      const indexes = rangeIndexes(range.value, plan.pages.length);
+      enteredPositions = indexes.map((i) => i + 1).join(",");
+      chosen = indexes.map((i) => plan.pages[i].id);
+    }
+  } catch {
+    /* Show invalid input in the range control while typing. */
+  }
+  note();
+};
 function note() {
-  get("sheet-note").textContent = plan.pages.some((s) => s.masks.length)
-    ? "Redacted copy • All pages become images. Check the downloaded file before sharing. Your original stays unchanged."
+  let selected: Sheet[] = [];
+  let invalid = false;
+  try {
+    selected = selectedSheets();
+  } catch {
+    invalid = true;
+  }
+  const masked = plan.pages.some((s) => s.masks.length);
+  range.setAttribute("aria-invalid", String(invalid));
+  const included = new Set(selected);
+  Array.from(grid.children).forEach((el, i) =>
+    el.classList.toggle("excluded", !invalid && !included.has(plan.pages[i])),
+  );
+  button("sheet-preview").hidden = masked;
+  button("sheet-save").textContent = masked ? "Review copy" : "Download copy";
+  get("sheet-count").textContent = invalid
+    ? "Check range"
+    : selected.length === 1
+      ? "1 page to save"
+      : selected.length + " pages to save";
+  if (!plan.pages.length) get("sheet-count").textContent = "";
+  button("range-pick").textContent = range.value.trim()
+    ? "All pages"
+    : "This page";
+  button("range-pick").disabled = locked || !plan.pages.length;
+  get("sheet-note").hidden = !plan.pages.length;
+  get("sheet-note").textContent = masked
+    ? "All pages become images. Check the redactions before downloading."
     : format.value === "compact"
-      ? "Compact turns every page into a JPEG. Text and fields become pictures. Some files may grow."
-      : "This copy keeps plain pages searchable. Pages with fields or annotations become images. Use Save PDF in the editor to keep fields editable.";
+      ? "Compact turns every page into a JPEG. Preview the file size before downloading."
+      : "Pages with fields or annotations become images. Use Save PDF in the editor to keep fields editable.";
 }
 function sync() {
   const n = plan.pages.length;
@@ -74,15 +138,15 @@ function sync() {
   button("add-files").disabled = locked || n >= LIMITS.pages;
   button("duplicate-page").disabled = n >= LIMITS.pages;
   button("remove-page").disabled = n < 2;
-  button("sheet-save").disabled = locked || !n;
+  button("sheet-preview").disabled = button("sheet-save").disabled =
+    locked || !n;
   get("sheet-actions").hidden = !n;
   get("sheet-discard").inert = locked;
   get("sheet-actions").inert = locked;
   grid.inert = locked;
   range.disabled = format.disabled = locked || !n;
   button("organiser-close").disabled = locked;
-  get("sheet-count").textContent =
-    n === 0 ? "" : n === 1 ? "1 page" : n + " pages";
+
   note();
 }
 function select(index: number, focus = false) {
@@ -176,8 +240,17 @@ function changed() {
   for (let i = sources.length - 1; i >= 0; i--) {
     if (!keep.has(sources[i])) dispose(sources.splice(i, 1)[0]);
   }
-  range.value = "";
   message.textContent = "";
+  if (chosen) {
+    const numbers = chosen.map(
+      (id) => plan.pages.findIndex((s) => s.id === id) + 1,
+    );
+    if (numbers.includes(0)) message.textContent = missingPage;
+    else if (numbers.join(",") !== enteredPositions) {
+      enteredPositions = range.value = numbers.join(",");
+      message.textContent = "Page numbers updated to keep your selection.";
+    }
+  }
   get("sheet-discard").hidden = true;
   draw();
 }
@@ -215,7 +288,7 @@ button("turn-page").onclick = () => {
 };
 button("duplicate-page").onclick = () => {
   const pages = plan.pages.slice();
-  pages.splice(plan.at + 1, 0, { ...pages[plan.at] });
+  pages.splice(plan.at + 1, 0, { ...pages[plan.at], id: Symbol() });
   change({ pages, at: plan.at + 1 });
 };
 button("remove-page").onclick = () => {
@@ -266,6 +339,7 @@ button("organiser-close").onclick = requestClose;
 button("add-files").onclick = () => files.click();
 const sheets = (source: Source): Sheet[] =>
   Array.from({ length: source.pdf.numPages }, (_, index) => ({
+    id: Symbol(),
     source,
     index,
     turn: 0,
@@ -328,46 +402,57 @@ async function appendFiles(items: File[]) {
     sync();
   }
 }
-format.onchange = note;
-button("sheet-save").onclick = async () => {
+format.onchange = () => {
+  message.textContent = "";
+  note();
+};
+button("sheet-preview").onclick = () => prepare(true);
+button("sheet-save").onclick = () => prepare(false);
+async function prepare(preview: boolean) {
   if (locked) return;
   locked = true;
   sync();
   try {
-    const selected = rangeIndexes(range.value, plan.pages.length).map(
-      (i) => plan.pages[i],
-    );
-    const masked = plan.pages.some((s) => s.masks.length);
+    const selected = selectedSheets();
+    const masked = selected.some((s) => s.masks.length);
+    const review = plan.pages.some((s) => s.masks.length);
     const bytes = await makeCopy(
       selected,
       format.value === "compact",
       (n) =>
         (message.textContent =
           "Preparing page " + n + " of " + selected.length + "…"),
-      masked,
+      review,
     );
-    const url = URL.createObjectURL(
-      new Blob([bytes as BlobPart], { type: "application/pdf" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = masked
+    const filename = masked
       ? "redacted-copy.pdf"
-      : plan.pages[0].source.name.replace(/\.[^.]+$/, "") + "-copy.pdf";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    if (
-      selected.length === plan.pages.length &&
-      selected.every((s, i) => s === plan.pages[i])
-    )
-      saved = plan;
-    message.textContent =
-      "Download started · " +
-      selected.length +
-      (selected.length === 1 ? " page" : " pages") +
-      " · " +
-      Math.ceil(bytes.length / 1024) +
-      " KB";
+      : selected[0].source.name.replace(/\.[^.]+$/, "") + "-copy.pdf";
+    const download = () => {
+      const url = URL.createObjectURL(
+        new Blob([bytes as BlobPart], { type: "application/pdf" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (
+        selected.length === plan.pages.length &&
+        selected.every((s, i) => s === plan.pages[i])
+      )
+        saved = plan;
+      message.textContent =
+        "Download started · " +
+        selected.length +
+        (selected.length === 1 ? " page" : " pages") +
+        " · " +
+        Math.ceil(bytes.length / 1024) +
+        " KB";
+    };
+    if (preview || review) {
+      message.textContent = "";
+      previewCopy(bytes, selected, filename, download, plan.pages);
+    } else download();
   } catch (e) {
     message.textContent =
       e instanceof Error
@@ -377,7 +462,7 @@ button("sheet-save").onclick = async () => {
     locked = false;
     sync();
   }
-};
+}
 export async function organise(
   doc?: OpenDocument,
   state?: Snapshot,
@@ -385,6 +470,7 @@ export async function organise(
 ) {
   if (dialog.open) return;
   generation++;
+  chosen = undefined;
   range.value = "";
   format.value = "standard";
   get("sheet-discard").hidden = true;
