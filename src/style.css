@@ -2256,7 +2256,7 @@ body:not(.has-document) :is(#organise, #quick-find) {
   background: #197bff55;
   color: transparent;
 }
-:is(#organiser, #mask-dialog) {
+:is(#organiser, #mask-dialog, #copy-preview) {
   width: min(950px, calc(100vw - 24px));
   max-width: none;
   height: min(820px, calc(100dvh - 32px));
@@ -2265,22 +2265,22 @@ body:not(.has-document) :is(#organise, #quick-find) {
   color: var(--text);
   background: var(--surface);
 }
-:is(#organiser, #mask-dialog)[open] {
+:is(#organiser, #mask-dialog, #copy-preview)[open] {
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: auto;
 }
-:is(#organiser, #mask-dialog) header {
+:is(#organiser, #mask-dialog, #copy-preview) header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-:is(#organiser, #mask-dialog) h2 {
+:is(#organiser, #mask-dialog, #copy-preview) h2 {
   font-size: 22px;
   margin: 0;
 }
-:is(#organiser, #mask-dialog) p,
+:is(#organiser, #mask-dialog, #copy-preview) p,
 #sheet-count,
 #sheet-status {
   margin: 0;
@@ -2439,13 +2439,13 @@ body:not(.has-document) :is(#organise, #quick-find) {
     width: 100%;
     justify-content: space-between;
   }
-  :is(#organiser, #mask-dialog) {
+  :is(#organiser, #mask-dialog, #copy-preview) {
     width: 100vw;
     height: 100dvh;
     border-radius: 0;
     padding: 12px 10px max(12px, env(safe-area-inset-bottom));
   }
-  :is(#organiser, #mask-dialog)[open] {
+  :is(#organiser, #mask-dialog, #copy-preview)[open] {
     gap: 8px;
   }
   #sheet-grid {
@@ -2630,5 +2630,157 @@ body:not(.has-document) :is(#organise, #quick-find) {
   }
   .history {
     padding-left: 5px;
+  }
+}
+
+#sheet-grid button.excluded span {
+  opacity: 0.4;
+}
+#sheet-range[aria-invalid="true"] {
+  outline: 2px solid var(--focus);
+}
+#sheet-preview,
+#copy-zoom[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--control-edge);
+}
+#copy-info {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+#copy-stage {
+  flex: 1 0 150px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+#copy-stage canvas {
+  display: block;
+  max-width: 100cqw;
+  max-height: 100cqh;
+  box-shadow: 0 2px 10px #0003;
+}
+#copy-stage.enlarged {
+  display: block;
+}
+#copy-stage.enlarged canvas {
+  width: 200cqw;
+  max-width: none;
+  max-height: none;
+}
+.copy-controls {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.copy-controls button {
+  min-width: 44px;
+  padding-inline: 10px;
+}
+.copy-controls select {
+  min-width: 0;
+  min-height: 44px;
+}
+#copy-preview #copy-warning {
+  color: var(--text);
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+  line-height: 1.4;
+}
+@media (max-width: 700px) {
+  .sheet-export {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #sheet-preview[hidden] + #sheet-save {
+    grid-column: 1/-1;
+  }
+  #organiser #sheet-count {
+    display: block;
+    margin-left: 0;
+    font-size: 12px;
+  }
+  #organiser > .sheet-tools:first-of-type {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+  }
+  #organiser > .sheet-tools:first-of-type #sheet-count {
+    grid-column: 1/-1;
+  }
+  #sheet-grid {
+    grid-auto-rows: 164px;
+  }
+  #sheet-grid button {
+    grid-template-rows: 104px 18px 16px;
+  }
+  #sheet-grid button span {
+    height: 104px;
+  }
+}
+
+.range-choice {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.range-choice input {
+  grid-column: 1/-1;
+  width: 100%;
+}
+#organiser #range-pick {
+  font-size: 13px;
+  padding: 4px 8px;
+  min-height: 32px;
+  background: var(--paper);
+}
+.sheet-export > label {
+  align-self: stretch;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+}
+@media (max-width: 700px) {
+  #organiser #range-pick {
+    min-height: 44px;
+  }
+  .range-choice {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .range-choice label {
+    font-size: 12px;
+    line-height: 1.1;
+  }
+}
+#organiser .sheet-export select,
+#organiser #move-page,
+#copy-position {
+  appearance: none;
+  height: 44px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 9px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 22px;
+}
+#organiser #move-page {
+  min-width: 54px;
+}
+@media (max-width: 359px) {
+  #organiser #sheet-format {
+    padding-inline: 4px 20px;
+  }
+  #organiser #range-pick {
+    padding-inline: 4px;
   }
 }

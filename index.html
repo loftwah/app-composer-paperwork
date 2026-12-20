@@ -652,7 +652,7 @@
         <button id="add-files">Add PDFs or images</button>
         <input type="file" id="extra-files" multiple accept=".pdf,.png,.jpg,.jpeg" hidden />
         <button id="sheet-undo">Undo</button><button id="sheet-redo">Redo</button>
-        <span id="sheet-count"></span>
+        <span id="sheet-count" role="status"></span>
       </div>
       <div id="sheet-grid" aria-label="Pages in download order"></div>
       <div id="sheet-actions" class="sheet-tools">
@@ -661,13 +661,34 @@
         <button id="mask-page">Redact</button><button id="remove-page">Remove</button>
       </div>
       <div class="sheet-export">
-        <label>Pages to save<input id="sheet-range" placeholder="All, or 1, 3-5" autocomplete="off" maxlength="400" /></label>
+        <div class="range-choice">
+          <label for="sheet-range">Pages to save</label>
+          <button id="range-pick" type="button">This page</button>
+          <input id="sheet-range" placeholder="All, or 1, 3-5" autocomplete="off" maxlength="400" />
+        </div>
         <label>Format<select id="sheet-format"><option value="standard">Standard PDF</option><option value="compact">Compact PDF</option></select></label>
+        <button id="sheet-preview" aria-haspopup="dialog">Preview</button>
         <button id="sheet-save" class="primary">Download copy</button>
       </div>
       <p id="sheet-note"></p>
       <div id="sheet-status" role="status"></div>
       <div id="sheet-discard" hidden>Discard the changes to this copy? <button id="keep-sheet">Keep working</button><button id="discard-sheet">Discard</button></div>
+    </dialog>
+    <dialog id="copy-preview" aria-labelledby="copy-title">
+      <header>
+        <h2 id="copy-title">Check your copy</h2>
+        <button id="copy-back" autofocus>Back</button>
+      </header>
+      <div id="copy-info"></div>
+      <div id="copy-stage" tabindex="0" aria-label="PDF preview"></div>
+      <div class="copy-controls">
+        <button id="copy-prev" aria-label="Previous output page">←</button>
+        <select id="copy-position" aria-label="Output page"></select>
+        <button id="copy-next" aria-label="Next output page">→</button>
+        <button id="copy-zoom" aria-pressed="false">Zoom</button>
+      </div>
+      <p id="copy-warning" role="status"></p>
+      <button id="copy-download" class="primary">Download copy</button>
     </dialog>
     <dialog id="mask-dialog" aria-labelledby="mask-title">
       <header><h2 id="mask-title">Redact a page</h2><button id="mask-cancel">Cancel</button></header>
