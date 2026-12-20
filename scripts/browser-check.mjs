@@ -346,7 +346,7 @@ async function checkReplacementRecovery(browser, base, label, options) {
   await context.close();
 }
 
-async function checkAll(browser, base) {
+async function checkAll(browser, base, getPhoneBrowser) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     acceptDownloads: true,
@@ -1353,17 +1353,7 @@ async function checkAll(browser, base) {
   assert.deepEqual(errors, []);
   writeFileSync(output + "/network.json", JSON.stringify(requests, null, 2));
   // One phone-sized WebKit journey, using real touch events for pen and browser controls.
-  const mobile = await launchBrowser(webkit, {
-    headless: true,
-    ...(process.env.PLAYWRIGHT_WEBKIT
-      ? { executablePath: process.env.PLAYWRIGHT_WEBKIT }
-      : {}),
-    // This module owns SIGINT/SIGTERM/SIGHUP teardown. Playwright's default handlers
-    // would close the browser and exit before our cleanup wrote the receipt.
-    handleSIGINT: false,
-    handleSIGTERM: false,
-    handleSIGHUP: false,
-  });
+  const mobile = await getPhoneBrowser();
   const mobileContext = await mobile.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -1522,6 +1512,7 @@ async function checkAll(browser, base) {
     "Fictional Phone Editor",
   );
   receipt.checks.phone_properties_export = "pass";
+  await mobileContext.close();
 
   // A prefix match would put page 10 in the results for page 1.
   const numbered = await PDFDocument.create();
@@ -1783,11 +1774,19 @@ try {
       : { channel: "chrome" }),
   });
   receipt.browser = browser.version();
-  if (process.env.PAPERWORK_REPLACEMENT_ONLY !== "1") await checkAll(browser, base);
+  // One owned WebKit process. Each journey opens its own isolated context.
+  let phoneBrowser;
+  const getPhoneBrowser = () => (phoneBrowser ??= launchBrowser(webkit, {
+    ...launchOptions,
+    ...(process.env.PLAYWRIGHT_WEBKIT
+      ? { executablePath: process.env.PLAYWRIGHT_WEBKIT }
+      : {}),
+  }));
+  if (process.env.PAPERWORK_REPLACEMENT_ONLY !== "1") await checkAll(browser, base, getPhoneBrowser);
   await checkReplacementRecovery(browser, base, "desktop", {
     viewport: { width: 1440, height: 900 },
   });
-  const replacementPhone = await launchBrowser(webkit, launchOptions);
+  const replacementPhone = await getPhoneBrowser();
   if (process.env.PAPERWORK_REPLACEMENT_ONLY !== "1") {
     await checkRequiredBox(browser, base, 1440);
     await checkRequiredBox(replacementPhone, base, 390);
