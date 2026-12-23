@@ -1756,9 +1756,18 @@ try {
     process.env.PAPERWORK_ORIGIN ||
     `http://127.0.0.1:${server.address().port}`;
   receipt.url = base;
-  receipt.source_sha = execFileSync("git", ["rev-parse", "HEAD"], {
+  receipt.driver_sha = execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim();
+  const identity = await fetch(new URL("/build.json", base), {
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(identity.status, 200);
+  const build = await identity.json();
+  assert.equal(build.app, "paperwork");
+  assert.match(build.sha, /^[0-9a-f]{40}$/);
+  receipt.source_sha = build.sha;
   // This module owns SIGINT/SIGTERM/SIGHUP teardown for both browser engines.
   const launchOptions = {
     headless: true,
@@ -1766,8 +1775,12 @@ try {
     handleSIGTERM: false,
     handleSIGHUP: false,
   };
+  // Chrome 159 crashes on a plain PDF iframe in headless print preview.
+  // Retain both print calls and compare the resulting frame bytes with Save PDF.
+  const preview = process.env.PAPERWORK_PRINT_PREVIEW === "1";
+  receipt.browser_print_preview_requested = preview;
   const browser = await launchBrowser(chromium, {
-    args: ["--mute-audio"],
+    args: preview ? ["--mute-audio"] : ["--mute-audio", "--disable-print-preview"],
     ...launchOptions,
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }

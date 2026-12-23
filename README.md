@@ -69,6 +69,8 @@ python tests/fixtures/paperwork-fixtures/verify_output.py \
 
 Verifier dependencies: pypdf, PyMuPDF, Pillow and NumPy. Browser checks use the installed Chrome and Playwright WebKit. On the shared development host, run the browser command through Woodhouse's existing host-validation lane. `PAPERWORK_ORIGIN` selects a live release; `PAPERWORK_EVIDENCE` selects the owned ignored output directory. The script downloads the actual edited PDF, reopens it via the public UI, checks negative-file recovery, verifies print receives the same completed bytes, and checks network/storage. It closes its own browsers and HTTP server on success and failure. The unchanged source must fail completed-document checks.
 
+The browser receipt records the build's `source_sha` from `/build.json` separately from the checkout running the test (`driver_sha`). Both Print actions run with Chrome's preview disabled by default. Headless Chrome 159 crashed even with a one-page PDF outside the editor. The test compares each print frame with its saved PDF. To investigate the browser crash, set `PAPERWORK_PRINT_PREVIEW=1` for that command. Neither mode proves a physical print.
+
 The supplied verifier's ROI differences establish changed pixels, not exact object fidelity. Pair it with PDF.js and independent MuPDF/Poppler renders and inspect rotation, transparency and source preservation. Physical-device, OS print-dialog and unfamiliar-human acceptance remain separate from automation.
 
 [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md) · [Security](SECURITY.md) · [MIT licence](LICENSE)
