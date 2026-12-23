@@ -262,6 +262,52 @@ async function checkReplacementRecovery(browser, base, label, options) {
     await (await chooser).setFiles(replacement);
   };
 
+  // Hold a sample beyond the point where the user has edited their own PDF.
+  const workshop = "**/examples/moss-workshop-ballot.pdf";
+  const sampleUrl = new URL("?sample=workshop", base).href;
+  await page.goto(sampleUrl);
+  await renderReady();
+  assert.equal(await page.locator("#filename").textContent(), "Moss workshop ballot.pdf");
+  await page.route(workshop, route => route.fulfill({ status: 503 }));
+  await page.goto(sampleUrl);
+  await page.locator("#import-help").waitFor();
+  await page.locator("#pdf-file").setInputFiles(file);
+  await renderReady();
+  assert.equal(await page.locator("#filename").textContent(), originalName);
+  await page.unroute(workshop);
+
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route(workshop, async route => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  const arriving = page.waitForRequest(workshop);
+  await page.goto(sampleUrl, { waitUntil: "domcontentloaded" });
+  await arriving;
+  try {
+    const chooser = page.waitForEvent("filechooser");
+    await page.locator("#start-open").click();
+    await (await chooser).setFiles(file);
+    await renderReady();
+    await nameField.fill("Fictional personal copy");
+    await nameField.press("Tab");
+    const received = page.waitForResponse(workshop);
+    release();
+    await (await received).finished();
+    await page.evaluate(() => new Promise(done =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await renderReady();
+    assert.equal(await page.locator("#filename").textContent(), originalName);
+    assert.equal(await nameField.inputValue(), "Fictional personal copy");
+    assert(await undo.isEnabled());
+    receipt.checks["late_sample_preserves_local_" + label] = "pass";
+  } finally {
+    release();
+    await page.unrouteAll({ behavior: "wait" });
+  }
+
   await page.goto(base);
   await page.locator("#pdf-file").setInputFiles(file);
   await renderReady();

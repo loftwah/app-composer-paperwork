@@ -436,6 +436,9 @@ $("properties-form").onsubmit = (event) => {
   }
   propertiesDialog.close();
 };
+// A sample may still be downloading when someone opens their own file.
+// Invalidate it at picker launch, before a new document starts rendering.
+let openRevision = 0;
 const replaceDialog = $<HTMLDialogElement>("replace-dialog");
 function requestOpen(action: () => void) {
   if (reviewDialog.open) return;
@@ -465,7 +468,10 @@ button("confirm-replace").onclick = () => {
 };
 for (const id of ["open", "start-open"])
   button(id).onclick = () =>
-    requestOpen(() => $<HTMLInputElement>("pdf-file").click());
+    requestOpen(() => {
+      openRevision++;
+      $<HTMLInputElement>("pdf-file").click();
+    });
 const openSample = () =>
   requestOpen(() => {
     void loadSample();
@@ -485,13 +491,16 @@ const samples = {
   workshop: { path: "/examples/moss-workshop-ballot.pdf", name: "Moss workshop ballot.pdf" },
 } as const;
 async function loadSample(sample: keyof typeof samples = "garden") {
+  const revision = ++openRevision;
   const { path, name } = samples[sample];
   try {
     const response = await fetch(path);
     if (!response.ok) throw new Error("Sample unavailable.");
-    await load(new Uint8Array(await response.arrayBuffer()), name);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (revision === openRevision) await load(bytes, name);
   } catch {
-    showOpenError("The sample could not load. Try opening a local PDF.");
+    if (revision === openRevision)
+      showOpenError("The sample could not load. Try opening a local PDF.");
   }
 }
 function showOpenError(message: string) {
@@ -502,11 +511,13 @@ function showOpenError(message: string) {
   status(message, true);
 }
 async function loadFile(file: File, stamp?: SignatureStamp) {
+  const revision = ++openRevision;
   if (file.size > LIMITS.bytes)
     return showOpenError(
       "Choose a PDF smaller than 30 MB. Your current work is still here.",
     );
-  await load(new Uint8Array(await file.arrayBuffer()), file.name, stamp);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (revision === openRevision) await load(bytes, file.name, stamp);
 }
 function measureFitZoom(viewport: OpenDocument["viewports"][number]) {
   const editor = $("editor");
@@ -2913,7 +2924,10 @@ button("organise").onclick = () => {
   settleField();
   void organise(doc, clone(state), pageIndex);
 };
-button("start-pages").onclick = () => void organise();
+button("start-pages").onclick = () => {
+  openRevision++;
+  void organise();
+};
 $("page").addEventListener("pointerdown", () =>
   $("find-layer").replaceChildren(),
 );
@@ -3319,6 +3333,7 @@ function enableSettingsPreview() {
 }
 
 async function boot() {
+  const revision = openRevision;
   try {
     const response = await fetch("/paperwork.json");
     if (!response.ok) throw Error("configuration unavailable");
@@ -3327,10 +3342,11 @@ async function boot() {
     const config = validateConfiguration(JSON.parse(text));
     applyConfiguration(config, true);
   } catch {
-    status("Using the default editor settings.");
+    if (revision === openRevision) status("Using the default editor settings.");
   }
   const params = new URLSearchParams(location.search);
   if (params.get("preview") === "settings") enableSettingsPreview();
+  if (revision !== openRevision) return;
   const sample = params.get("sample");
   if (sample === "garden" || sample === "completed" || sample === "lab" || sample === "workshop")
     void loadSample(sample);
