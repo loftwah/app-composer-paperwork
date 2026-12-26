@@ -1028,10 +1028,24 @@ function textHeight(item: Addition): number {
       )
     : Math.max(item.size * 1.25, 18);
 }
+function inkPoints(item: Addition) {
+  return (item.points ?? []).map(({ x, y }) => `${x},${y}`).join(" ");
+}
 function drawAdditions(draft?: Addition) {
   if (!doc) return;
   const svg = $<HTMLElement>("additions") as unknown as SVGSVGElement,
     viewport = doc.viewports[pageIndex];
+  // During a stroke only its geometry changes. A full redraw removes the
+  // draft, so the next move will rebuild it with the current page and zoom.
+  const active = svg.lastElementChild;
+  if (draft?.kind === "ink" && draft.page === pageIndex &&
+      active?.getAttribute("data-object") === draft.id) {
+    const points = inkPoints(draft);
+    for (const line of active.querySelectorAll("polyline"))
+      line.setAttribute("points", points);
+    drawPreview();
+    return;
+  }
   svg.setAttribute("viewBox", `0 0 ${viewport.width} ${viewport.height}`);
   svg.replaceChildren();
   for (const item of [...state.additions, ...(draft ? [draft] : [])].filter(
@@ -1052,8 +1066,7 @@ function drawAdditions(draft?: Addition) {
       "aria-label": `${kindName} addition. Arrow keys move; Delete removes.`,
     });
     if (item.kind === "ink") {
-      const p = item.points || [],
-        points = p.map((point) => `${point.x},${point.y}`).join(" ");
+      const points = inkPoints(item);
       group.append(
         el("polyline", {
           points,
