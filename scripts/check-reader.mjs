@@ -159,6 +159,19 @@ for (const engine of [chromium, webkit]) {
     assert((await page.locator("#reading-pages canvas").count()) < 8);
     await click("#reading-edit");
     await page.waitForSelector('#page[data-rendered="49"]');
+    // Refine a query after the first page has left the geometry cache.
+    await more("#find");
+    await page.fill("#find-input", "No such sheet");
+    await page.waitForFunction(() =>
+      document.querySelector("#find-count").textContent === "No matches.",
+    );
+    await page.fill("#find-input", "sheet   25");
+    await page.waitForFunction(() =>
+      document.querySelector("#find-count").textContent === "1 match",
+    );
+    await click("#find-list button");
+    await page.waitForSelector('#page[data-rendered="24"]');
+    await page.waitForSelector("#find-layer span");
     assert.deepEqual(errors, []);
     console.log(engine.name(), "passed");
   });

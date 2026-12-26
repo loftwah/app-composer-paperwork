@@ -93,6 +93,10 @@ export function findDialog(
 
   return (doc: ReadingDocument, current: number) => {
     dialog.onclose = closed;
+    // Keep plain text for negative searches only while this dialog is open.
+    // A hit still uses the page's native runs for selection and highlighting.
+    const searchable = new Map<number, string>();
+    let remaining = 512 * 1024; // UTF-16 code units, at most 1 MiB of text
     const pages = new Map<number, Promise<PageText>>();
     const pageAt = (i: number) => {
       if (!pages.has(i)) {
@@ -161,8 +165,17 @@ export function findDialog(
         count.textContent =
           "Searching page " + (i + 1) + " of " + doc.viewports.length + "…";
         try {
+          const cached = searchable.get(i);
+          if (cached !== undefined && cached.search(pattern) < 0) {
+            if (!cached.trim()) empty++;
+            continue;
+          }
           const { text, runs } = await pageAt(i);
           if (generation !== token) return;
+          if (cached === undefined && text.length <= remaining) {
+            searchable.set(i, text);
+            remaining -= text.length;
+          }
           if (!text.trim()) empty++;
           for (const match of text.matchAll(pattern)) {
             const start = match.index,

@@ -7,7 +7,7 @@ const base = process.argv[2] ?? "http://127.0.0.1:4264/";
 const out = "output/read-only";
 mkdirSync(out, { recursive: true });
 const long = await PDFDocument.create();
-for (let i = 1; i <= 500; i++) long.addPage().drawText("Example section " + i);
+for (let i = 1; i <= 500; i++) long.addPage([600, i % 12 === 1 ? 225 : 850]).drawText("Example section " + i);
 const large = Buffer.from(await long.save());
 long.addPage();
 const over = Buffer.from(await long.save());
@@ -75,12 +75,41 @@ for (const engine of [chromium, webkit]) {
     await close();
     await set(large);
     await check();
+    if (!phone) {
+      const list = page.locator("#reading-rail");
+      const first = list.locator('button[value="0"] canvas');
+      const initial = await first.evaluate((canvas) => canvas.toDataURL());
+      for (let i = 1; i <= 32; i++) {
+        const button = list.locator('button[value="' + i * 10 + '"]');
+        await button.scrollIntoViewIfNeeded();
+        await button.locator("canvas").waitFor();
+      }
+      assert((await list.locator("canvas").count()) <= 24);
+      assert.equal(await first.count(), 0);
+      await list.evaluate((rail) => { rail.scrollTop = 0; });
+      assert.equal(await first.evaluate((canvas) => canvas.toDataURL()), initial);
+    }
     await page.click("#reading-find");
     await page.fill("#find-input", "section 500");
     await page.click("#find-list button");
     await page.waitForSelector('#reading-pages [data-page="500"] canvas');
     assert.equal(await page.inputValue("#reading-position"), "499");
     assert((await page.locator("#reading-pages canvas").count()) < 8);
+    // Cross short and tall pages in both directions using ordinary scrolling.
+    await page.click("#reading-plus");
+    for (const target of [249, 72, 398, 2]) {
+      await page.evaluate((number) => {
+        const root = document.querySelector("#reading-pages");
+        const sheet = root.querySelector('[data-page="' + number + '"]');
+        root.scrollTop = sheet.offsetTop - 12;
+      }, target);
+      await page.waitForSelector('#reading-pages [data-page="' + target + '"] canvas');
+      await page.waitForFunction(
+        (number) => document.querySelector("#reading-position").value === String(number - 1),
+        target,
+      );
+      assert((await page.locator("#reading-pages canvas").count()) < 8);
+    }
     await page.screenshot({ path: out + "/" + engine.name() + ".png" });
     await close();
     await set(over);

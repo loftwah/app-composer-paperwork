@@ -262,6 +262,52 @@ async function checkReplacementRecovery(browser, base, label, options) {
     await (await chooser).setFiles(replacement);
   };
 
+  // Hold a sample beyond the point where the user has edited their own PDF.
+  const workshop = "**/examples/moss-workshop-ballot.pdf";
+  const sampleUrl = new URL("?sample=workshop", base).href;
+  await page.goto(sampleUrl);
+  await renderReady();
+  assert.equal(await page.locator("#filename").textContent(), "Moss workshop ballot.pdf");
+  await page.route(workshop, route => route.fulfill({ status: 503 }));
+  await page.goto(sampleUrl);
+  await page.locator("#import-help").waitFor();
+  await page.locator("#pdf-file").setInputFiles(file);
+  await renderReady();
+  assert.equal(await page.locator("#filename").textContent(), originalName);
+  await page.unroute(workshop);
+
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route(workshop, async route => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  const arriving = page.waitForRequest(workshop);
+  await page.goto(sampleUrl, { waitUntil: "domcontentloaded" });
+  await arriving;
+  try {
+    const chooser = page.waitForEvent("filechooser");
+    await page.locator("#start-open").click();
+    await (await chooser).setFiles(file);
+    await renderReady();
+    await nameField.fill("Fictional personal copy");
+    await nameField.press("Tab");
+    const received = page.waitForResponse(workshop);
+    release();
+    await (await received).finished();
+    await page.evaluate(() => new Promise(done =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await renderReady();
+    assert.equal(await page.locator("#filename").textContent(), originalName);
+    assert.equal(await nameField.inputValue(), "Fictional personal copy");
+    assert(await undo.isEnabled());
+    receipt.checks["late_sample_preserves_local_" + label] = "pass";
+  } finally {
+    release();
+    await page.unrouteAll({ behavior: "wait" });
+  }
+
   await page.goto(base);
   await page.locator("#pdf-file").setInputFiles(file);
   await renderReady();
@@ -520,6 +566,12 @@ async function checkAll(browser, base, getPhoneBrowser) {
   await page.locator('button[data-tool="tick"]').click();
   await page.locator("#undo").click();
   const tickPoint = await coords(430, 390);
+  const ticks = page.locator('#additions [data-kind="tick"]');
+  const beforeTickCount = await ticks.count();
+  for (const button of ["right", "middle"]) {
+    await page.mouse.click(tickPoint.x, tickPoint.y, { button });
+    assert.equal(await ticks.count(), beforeTickCount, `${button} click placed a tick`);
+  }
   await page.mouse.move(tickPoint.x, tickPoint.y);
   const previewTick = await page
     .locator("#tool-preview polyline")
@@ -531,6 +583,8 @@ async function checkAll(browser, base, getPhoneBrowser) {
     .last()
     .getAttribute("points");
   assert.equal(previewTick, committedTick);
+  assert.equal(await ticks.count(), beforeTickCount + 1);
+  receipt.checks.primary_button_only_places_tick = "pass";
   await page.locator("#undo").click();
   await page.locator('button[data-tool="select"]').click();
 
@@ -671,6 +725,18 @@ async function checkAll(browser, base, getPhoneBrowser) {
     const p = await coords(x, y);
     await page.mouse.click(p.x, p.y);
   }
+  // Expected centres are measured in the original fixture, in displayed page
+  // points. A mark in the same broad region can still miss a printed box.
+  async function checkMark(selector, x, y) {
+    const bounds = await page.locator("#additions " + selector).evaluate((mark) => {
+      const box = mark.getBBox();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    assert(
+      Math.hypot(bounds.x - x, bounds.y - y) < 2,
+      `${selector} missed the printed target at ${x}, ${y}: ${JSON.stringify(bounds)}`,
+    );
+  }
   async function stroke(points, tool = "pen") {
     await page.locator(`button[data-tool="${tool}"]`).click();
     await coords(points[0][0], points[0][1]);
@@ -734,7 +800,8 @@ async function checkAll(browser, base, getPhoneBrowser) {
   );
   await text(60, 380, "Fictional note, corrected.");
   await page.locator('button[data-tool="tick"]').click();
-  await tap(335, 385);
+  await tap(347.5, 395.4);
+  await checkMark('[data-kind="tick"] polyline', 347.5, 395.4);
   await page.locator('button[data-tool="select"]').click();
   await page.locator('#additions [data-kind="text"]').last().click();
   const textSelection = JSON.parse(
@@ -952,14 +1019,22 @@ async function checkAll(browser, base, getPhoneBrowser) {
   await go(3);
   await text(85, 164, "Alex Example");
   await page.locator('button[data-tool="tick"]').click();
-  await tap(346, 334);
+  await tap(222, 341);
+  await checkMark('[data-kind="tick"] polyline', 222, 341);
+  await stroke(
+    [
+      [280, 288],
+      [304, 312],
+    ],
+    "circle",
+  );
+  await checkMark('[data-kind="circle"] circle', 292, 300);
   await stroke([
-    [310, 295],
-    [350, 278],
-    [380, 295],
-    [350, 312],
-    [310, 295],
+    [56, 421],
+    [65, 428],
+    [78, 412],
   ]);
+  receipt.checks.printed_boxes_and_scan_choice_c = "pass";
   // The chosen stamp stays active after one copy; Select had resized the
   // previous copy, so reopen the picker and choose a stamp for this page.
   await page.locator("#signature").click();
@@ -1096,6 +1171,14 @@ async function checkAll(browser, base, getPhoneBrowser) {
   assert.equal(
     await page.locator('[data-field="full_name"]').inputValue(),
     expected.full_name,
+  );
+  assert.equal(await page.locator('[data-field="subscribe"]').isChecked(), true);
+  assert.equal(await page.locator('[data-field="terms_seen"]').isChecked(), false);
+  assert.equal(await inPerson.isChecked(), true);
+  assert.equal(await delivery.inputValue(), expected.delivery_window);
+  assert.equal(
+    await page.locator('[data-field="document_type"]').inputValue(),
+    expected.document_type,
   );
   await go(1);
   assert.equal(
@@ -1756,9 +1839,18 @@ try {
     process.env.PAPERWORK_ORIGIN ||
     `http://127.0.0.1:${server.address().port}`;
   receipt.url = base;
-  receipt.source_sha = execFileSync("git", ["rev-parse", "HEAD"], {
+  receipt.driver_sha = execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim();
+  const identity = await fetch(new URL("/build.json", base), {
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+  assert.equal(identity.status, 200);
+  const build = await identity.json();
+  assert.equal(build.app, "paperwork");
+  assert.match(build.sha, /^[0-9a-f]{40}$/);
+  receipt.source_sha = build.sha;
   // This module owns SIGINT/SIGTERM/SIGHUP teardown for both browser engines.
   const launchOptions = {
     headless: true,
@@ -1766,8 +1858,12 @@ try {
     handleSIGTERM: false,
     handleSIGHUP: false,
   };
+  // Chrome 159 crashes on a plain PDF iframe in headless print preview.
+  // Retain both print calls and compare the resulting frame bytes with Save PDF.
+  const preview = process.env.PAPERWORK_PRINT_PREVIEW === "1";
+  receipt.browser_print_preview_requested = preview;
   const browser = await launchBrowser(chromium, {
-    args: ["--mute-audio"],
+    args: preview ? ["--mute-audio"] : ["--mute-audio", "--disable-print-preview"],
     ...launchOptions,
     ...(process.env.PLAYWRIGHT_CHROMIUM
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM }

@@ -240,13 +240,25 @@ function showReader(
       bottom = top + scroll.clientHeight;
     const visible: number[] = [],
       near: number[] = [];
-    for (const [i, s] of sheets.entries()) {
-      const y = s.offsetTop,
-        end = y + s.offsetHeight;
-      if (end > top && y < bottom) visible.push(i);
-      else if (end > top - 400 && y < bottom + 400) near.push(i);
-      else if (painted.has(i)) clear(i);
+    // Pages stack vertically and have explicit heights. Find the first
+    // page in the buffer using live positions, including after zoom.
+    let start = 0, limit = sheets.length;
+    while (start < limit) {
+      const mid = Math.floor((start + limit) / 2);
+      const sheet = sheets[mid];
+      if (sheet.offsetTop + sheet.offsetHeight <= top - 400) start = mid + 1;
+      else limit = mid;
     }
+    let stop = start;
+    while (stop < sheets.length) {
+      const sheet = sheets[stop];
+      const y = sheet.offsetTop;
+      if (y >= bottom + 400) break;
+      if (y + sheet.offsetHeight > top && y < bottom) visible.push(stop);
+      else near.push(stop);
+      stop++;
+    }
+    for (const i of painted) if (i < start || i >= stop) clear(i);
     if (jumpTop !== top) jumpTop = undefined;
     const anchor = top + scroll.clientHeight * 0.45;
     const atEnd = bottom >= scroll.scrollHeight - 2 && top > 0;
