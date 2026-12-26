@@ -566,6 +566,12 @@ async function checkAll(browser, base, getPhoneBrowser) {
   await page.locator('button[data-tool="tick"]').click();
   await page.locator("#undo").click();
   const tickPoint = await coords(430, 390);
+  const ticks = page.locator('#additions [data-kind="tick"]');
+  const beforeTickCount = await ticks.count();
+  for (const button of ["right", "middle"]) {
+    await page.mouse.click(tickPoint.x, tickPoint.y, { button });
+    assert.equal(await ticks.count(), beforeTickCount, `${button} click placed a tick`);
+  }
   await page.mouse.move(tickPoint.x, tickPoint.y);
   const previewTick = await page
     .locator("#tool-preview polyline")
@@ -577,6 +583,8 @@ async function checkAll(browser, base, getPhoneBrowser) {
     .last()
     .getAttribute("points");
   assert.equal(previewTick, committedTick);
+  assert.equal(await ticks.count(), beforeTickCount + 1);
+  receipt.checks.primary_button_only_places_tick = "pass";
   await page.locator("#undo").click();
   await page.locator('button[data-tool="select"]').click();
 

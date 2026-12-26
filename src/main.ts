@@ -1657,6 +1657,7 @@ let gesture:
 const pointers = new Map<number, Point>();
 let pinch: { distance: number; zoom: number; ratio: number } | undefined;
 function beginMove(event: PointerEvent, item: Addition, resize = false) {
+  if (event.button !== 0) return;
   if (busy || (tool !== "select" && !(tool === "image" && item.kind === "image"))) return;
   event.preventDefault();
   event.stopPropagation();
@@ -1706,8 +1707,8 @@ function erase(p: Point) {
   drawAdditions();
 }
 $("page").onpointerdown = (event) => {
-  if(tool==="copy")return;
-  if (!doc || busy) return;
+  // A second finger also uses button 0 and must reach pinch handling.
+  if (event.button !== 0 || tool === "copy" || !doc || busy) return;
   if (
     event.target instanceof HTMLElement &&
     /INPUT|TEXTAREA|SELECT|OPTION/.test(event.target.tagName)
