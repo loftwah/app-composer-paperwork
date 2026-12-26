@@ -745,9 +745,22 @@ async function checkAll(browser, base, getPhoneBrowser) {
       s = box.width / Number(v[2]);
     await page.mouse.move(box.x + points[0][0] * s, box.y + points[0][1] * s);
     await page.mouse.down();
-    for (const [x, y] of points.slice(1))
+    const active = page.locator('#additions [data-kind="ink"]').last();
+    let first;
+    for (const [x, y] of points.slice(1)) {
       await page.mouse.move(box.x + x * s, box.y + y * s, { steps: 8 });
+      if (tool !== "pen" && tool !== "highlight") continue;
+      first ??= await active.elementHandle();
+      assert(await first.evaluate((node) => node.isConnected));
+    }
+    if (!first) return page.mouse.up();
+    const draft = await active.locator("polyline").evaluateAll((lines) =>
+      lines.map((line) => line.getAttribute("points")),
+    );
+    assert.equal(draft.length, 2);
+    assert.equal(draft[0], draft[1]);
     await page.mouse.up();
+    assert.equal(await active.locator("polyline").first().getAttribute("points"), draft[0]);
   }
   async function text(x, y, value) {
     await page.locator('button[data-tool="text"]').click();
