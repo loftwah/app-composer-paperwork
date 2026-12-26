@@ -75,6 +75,20 @@ for (const engine of [chromium, webkit]) {
     await close();
     await set(large);
     await check();
+    if (!phone) {
+      const list = page.locator("#reading-rail");
+      const first = list.locator('button[value="0"] canvas');
+      const initial = await first.evaluate((canvas) => canvas.toDataURL());
+      for (let i = 1; i <= 32; i++) {
+        const button = list.locator('button[value="' + i * 10 + '"]');
+        await button.scrollIntoViewIfNeeded();
+        await button.locator("canvas").waitFor();
+      }
+      assert((await list.locator("canvas").count()) <= 24);
+      assert.equal(await first.count(), 0);
+      await list.evaluate((rail) => { rail.scrollTop = 0; });
+      assert.equal(await first.evaluate((canvas) => canvas.toDataURL()), initial);
+    }
     await page.click("#reading-find");
     await page.fill("#find-input", "section 500");
     await page.click("#find-list button");
