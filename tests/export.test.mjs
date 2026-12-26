@@ -881,3 +881,33 @@ test("the worked garden example keeps live fields beside a printed tick and demo
   assert.equal(reopened.getForm().getTextField("notes").getText(), "Plant mint in pots.");
   assert.equal(reopened.getForm().getFields().length, form.getFields().length);
 });
+
+test("repeated stamps share one image per PNG across pages in each export", async () => {
+  const doc = await fixture("public/examples/rotated-form.pdf");
+  try {
+    const stamp = additions().find((item) => item.kind === "image");
+    const alternate = "data:image/png;base64," +
+      readFileSync("public/examples/demo-signature-transparent.png").toString("base64");
+    const state = {
+      values: doc.initial.values,
+      additions: [
+        stamp,
+        { ...stamp, id: "other", image: alternate, y: 400 },
+        { ...stamp, id: "repeat", page: 1, y: 200, w: 90, h: 26 },
+      ],
+    };
+    for (let run = 0; run < 2; run++) {
+      const pdf = await PDFDocument.load(await exportDocument(doc, state));
+      const refs = (page) => pdf.getPage(page).node.Resources()
+        .lookup(PDFName.of("XObject")).entries()
+        .filter(([name]) => name.decodeText().startsWith("Image-"))
+        .map(([, ref]) => ref.toString());
+      const first = refs(0), second = refs(1);
+      assert.equal(first.length, 2);
+      assert.notEqual(first[0], first[1]);
+      assert.deepEqual(second, [first[0]]);
+    }
+  } finally {
+    await doc.pdf.loadingTask.destroy();
+  }
+});

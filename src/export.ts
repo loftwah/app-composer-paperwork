@@ -1,5 +1,6 @@
 import {
   PDFDocument,
+  type PDFImage,
   PDFTextField,
   PDFCheckBox,
   PDFRadioGroup,
@@ -147,6 +148,8 @@ export async function exportDocument(
       field.updateAppearances(font);
     }
   }
+  // Placements can share a PNG resource only within this output document.
+  const images = new Map<string, PDFImage>();
   for (const item of state.additions) {
     const page = pdf.getPage(item.page),
       viewport = doc.viewports[item.page];
@@ -194,7 +197,11 @@ export async function exportDocument(
       ),
     );
     if (item.kind === "image" && item.image) {
-      const image = await pdf.embedPng(item.image);
+      let image = images.get(item.image);
+      if (!image) {
+        image = await pdf.embedPng(item.image);
+        images.set(item.image, image);
+      }
       page.drawImage(image, { x: 0, y: 0, width: item.w, height: item.h });
     }
     if (item.kind === "tick") {
