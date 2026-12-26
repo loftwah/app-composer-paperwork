@@ -717,6 +717,18 @@ async function checkAll(browser, base, getPhoneBrowser) {
     const p = await coords(x, y);
     await page.mouse.click(p.x, p.y);
   }
+  // Expected centres are measured in the original fixture, in displayed page
+  // points. A mark in the same broad region can still miss a printed box.
+  async function checkMark(selector, x, y) {
+    const bounds = await page.locator("#additions " + selector).evaluate((mark) => {
+      const box = mark.getBBox();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    assert(
+      Math.hypot(bounds.x - x, bounds.y - y) < 2,
+      `${selector} missed the printed target at ${x}, ${y}: ${JSON.stringify(bounds)}`,
+    );
+  }
   async function stroke(points, tool = "pen") {
     await page.locator(`button[data-tool="${tool}"]`).click();
     await coords(points[0][0], points[0][1]);
@@ -780,7 +792,8 @@ async function checkAll(browser, base, getPhoneBrowser) {
   );
   await text(60, 380, "Fictional note, corrected.");
   await page.locator('button[data-tool="tick"]').click();
-  await tap(335, 385);
+  await tap(347.5, 395.4);
+  await checkMark('[data-kind="tick"] polyline', 347.5, 395.4);
   await page.locator('button[data-tool="select"]').click();
   await page.locator('#additions [data-kind="text"]').last().click();
   const textSelection = JSON.parse(
@@ -998,14 +1011,22 @@ async function checkAll(browser, base, getPhoneBrowser) {
   await go(3);
   await text(85, 164, "Alex Example");
   await page.locator('button[data-tool="tick"]').click();
-  await tap(346, 334);
+  await tap(222, 341);
+  await checkMark('[data-kind="tick"] polyline', 222, 341);
+  await stroke(
+    [
+      [280, 288],
+      [304, 312],
+    ],
+    "circle",
+  );
+  await checkMark('[data-kind="circle"] circle', 292, 300);
   await stroke([
-    [310, 295],
-    [350, 278],
-    [380, 295],
-    [350, 312],
-    [310, 295],
+    [56, 421],
+    [65, 428],
+    [78, 412],
   ]);
+  receipt.checks.printed_boxes_and_scan_choice_c = "pass";
   // The chosen stamp stays active after one copy; Select had resized the
   // previous copy, so reopen the picker and choose a stamp for this page.
   await page.locator("#signature").click();

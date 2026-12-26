@@ -3,14 +3,32 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { copyFile, mkdir, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const BROWSER_CHECK = fileURLToPath(
   new URL("../scripts/browser-check.mjs", import.meta.url),
 );
+
+// Keep the real identity request and owned listener in these tests. A fresh
+// checkout has no built dist yet, so give each fake browser its own site.
+async function testSite(t) {
+  await mkdir("output", { recursive: true });
+  const root = await mkdtemp(join(process.cwd(), "output", "paperwork-check-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const fixture = "tests/fixtures/paperwork-fixtures";
+  await mkdir(join(root, fixture), { recursive: true });
+  await mkdir(join(root, "dist"));
+  await mkdir(join(root, "public"));
+  for (const file of ["public/_headers", fixture + "/expected-fields-example.json"])
+    await copyFile(file, join(root, file));
+  await writeFile(
+    join(root, "dist/build.json"),
+    JSON.stringify({ app: "paperwork", sha: "a".repeat(40) }),
+  );
+  return root;
+}
 
 const waitForFile = async (path, predicate = () => true, timeoutMs = 8000) => {
   const deadline = Date.now() + timeoutMs;
@@ -25,13 +43,12 @@ const waitForFile = async (path, predicate = () => true, timeoutMs = 8000) => {
 };
 
 test("browser-check releases owned resources and writes evidence on SIGINT", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "paperwork-check-signal-"));
+  const root = await testSite(t);
   const ready = join(root, "ready");
   const closed = join(root, "closed");
   const evidence = join(root, "evidence");
   const completion = join(root, "completion.json");
   const fakeModule = join(root, "fake-playwright.cjs");
-  t.after(() => rm(root, { recursive: true, force: true }));
 
   // A deliberately tiny owned-browser stand-in: reaching goto proves the real
   // script started its listener and launched the browser, then it parks there.
@@ -64,10 +81,11 @@ test("browser-check releases owned resources and writes evidence on SIGINT", asy
     process.execPath,
     [BROWSER_CHECK],
     {
-      cwd: process.cwd(),
+      cwd: root,
       stdio: ["ignore", "pipe", "pipe"],
       env: {
         ...process.env,
+        PAPERWORK_ORIGIN: "",
         PLAYWRIGHT_MODULE: fakeModule,
         PAPERWORK_EVIDENCE: evidence,
         LOFTWAH_VALIDATION_COMPLETION: completion,
@@ -111,13 +129,12 @@ test("browser-check releases owned resources and writes evidence on SIGINT", asy
 });
 
 test("browser-check drains owned cleanup when a check throws and failure diagnostics hang", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "paperwork-check-throw-"));
+  const root = await testSite(t);
   const closed = join(root, "closed");
   const ready = join(root, "ready");
   const evidence = join(root, "evidence");
   const completion = join(root, "completion.json");
   const fakeModule = join(root, "fake-playwright.cjs");
-  t.after(() => rm(root, { recursive: true, force: true }));
 
   // The minimal page makes an early check throw, so control reaches the catch.
   // Its best-effort diagnostics then hang, as a blocked renderer would leave
@@ -151,10 +168,11 @@ test("browser-check drains owned cleanup when a check throws and failure diagnos
   t.after(() => new Promise((resolve) => unrelated.close(resolve)));
 
   const child = spawn(process.execPath, [BROWSER_CHECK], {
-    cwd: process.cwd(),
+    cwd: root,
     stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env,
+      PAPERWORK_ORIGIN: "",
       PLAYWRIGHT_MODULE: fakeModule,
       PAPERWORK_EVIDENCE: evidence,
       LOFTWAH_VALIDATION_COMPLETION: completion,
