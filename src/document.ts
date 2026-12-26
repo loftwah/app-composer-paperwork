@@ -120,15 +120,13 @@ export async function openDocument(
     throw Error(
       "This PDF uses XFA forms, which Paperwork cannot safely save. Use a standard PDF copy from its publisher. Your current work is still here.",
     );
-  const form = parsed.getForm();
+  const formFields = parsed.getForm().getFields();
   if (
-    form
-      .getFields()
-      .some(
-        (f) =>
-          f.acroField.dict.get(PDFName.of("FT")) === PDFName.of("Sig") &&
-          f.acroField.dict.has(PDFName.of("V")),
-      )
+    formFields.some(
+      (f) =>
+        f.acroField.dict.get(PDFName.of("FT")) === PDFName.of("Sig") &&
+        f.acroField.dict.has(PDFName.of("V")),
+    )
   )
     throw new ReadOnlyPDF(
       "This PDF has a certificate signature. Use an unsigned copy to edit it.",
@@ -144,6 +142,15 @@ export async function openDocument(
     const viewports: PageViewport[] = [],
       widgets: Widget[][] = [];
     const values: Record<string, FieldValue> = Object.create(null);
+    for (const field of formFields) {
+      const key = field.getName();
+      if (field instanceof PDFTextField) values[key] = field.getText() || "";
+      else if (field instanceof PDFCheckBox) values[key] = field.isChecked();
+      else if (field instanceof PDFRadioGroup)
+        values[key] = field.getSelected() || "";
+      else if (field instanceof PDFDropdown || field instanceof PDFOptionList)
+        values[key] = field.getSelected();
+    }
     let unsupported = false;
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i),
@@ -167,15 +174,6 @@ export async function openDocument(
         (w) =>
           !["Tx", "Ch"].includes(w.fieldType) && !w.checkBox && !w.radioButton,
       );
-      for (const field of form.getFields()) {
-        const key = field.getName();
-        if (field instanceof PDFTextField) values[key] = field.getText() || "";
-        else if (field instanceof PDFCheckBox) values[key] = field.isChecked();
-        else if (field instanceof PDFRadioGroup)
-          values[key] = field.getSelected() || "";
-        else if (field instanceof PDFDropdown || field instanceof PDFOptionList)
-          values[key] = field.getSelected();
-      }
     }
     if (widgets.reduce((n, ws) => n + ws.length, 0) > 2000)
       throw Error("This form has too many fields. Use a smaller PDF copy.");

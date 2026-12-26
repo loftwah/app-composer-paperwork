@@ -1164,6 +1164,14 @@ async function checkAll(browser, base, getPhoneBrowser) {
     await page.locator('[data-field="full_name"]').inputValue(),
     expected.full_name,
   );
+  assert.equal(await page.locator('[data-field="subscribe"]').isChecked(), true);
+  assert.equal(await page.locator('[data-field="terms_seen"]').isChecked(), false);
+  assert.equal(await inPerson.isChecked(), true);
+  assert.equal(await delivery.inputValue(), expected.delivery_window);
+  assert.equal(
+    await page.locator('[data-field="document_type"]').inputValue(),
+    expected.document_type,
+  );
   await go(1);
   assert.equal(
     await page.locator('[data-field="case_note"]').inputValue(),
