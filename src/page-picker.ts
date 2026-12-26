@@ -8,6 +8,22 @@ export function pagePicker(
   select: (index: number) => void,
 ) {
   const pending = new Set<HTMLButtonElement>();
+  const previewLimit = 24;
+  const visible = new Set<HTMLButtonElement>();
+  const retained = new Map<HTMLButtonElement, HTMLCanvasElement>();
+  let drawing: HTMLButtonElement | undefined;
+  // Bound backing stores during long scrolls. Keep nearby revisits cheap
+  // and never evict a visible button, even in a large thumbnail grid.
+  function trim() {
+    if (retained.size <= previewLimit) return;
+    for (const [control, canvas] of retained) {
+      if (visible.has(control)) continue;
+      retained.delete(control);
+      canvas.width = canvas.height = 0;
+      canvas.remove();
+      if (retained.size <= previewLimit) break;
+    }
+  }
   let active = true;
   let running = false;
   let cancel: (() => void) | undefined;
@@ -18,7 +34,7 @@ export function pagePicker(
     while (active && pending.size) {
       const control = pending.values().next().value!;
       pending.delete(control);
-      observer.unobserve(control);
+      drawing = control;
       const index = Number(control.value);
       const image = control.querySelector("span")!;
       try {
@@ -32,21 +48,41 @@ export function pagePicker(
         const task = page.render({canvas, viewport});
         cancel = () => task.cancel();
         await task.promise;
-        if (active) image.replaceChildren(canvas);
+        if (active) {
+          image.replaceChildren(canvas);
+          retained.set(control, canvas);
+          trim();
+        }
       } catch {
-        if (active) image.textContent = "Preview unavailable";
+        if (active) {
+          observer.unobserve(control);
+          visible.delete(control);
+          image.textContent = "Preview unavailable";
+        }
       } finally {
+        drawing = undefined;
         cancel = undefined;
       }
     }
     running = false;
   }
   const observer = new IntersectionObserver(entries => {
+    if (!active) return;
     for (const entry of entries) {
       const control = entry.target as HTMLButtonElement;
-      if (entry.isIntersecting) pending.add(control);
-      else pending.delete(control);
+      if (entry.isIntersecting) {
+        visible.add(control);
+        const canvas = retained.get(control);
+        if (canvas) {
+          retained.delete(control);
+          retained.set(control, canvas);
+        } else if (drawing !== control) pending.add(control);
+      } else {
+        visible.delete(control);
+        pending.delete(control);
+      }
     }
+    trim();
     void render();
   }, {root: list});
 
@@ -76,6 +112,8 @@ export function pagePicker(
     active = false;
     observer.disconnect();
     pending.clear();
+    visible.clear();
+    retained.clear();
     cancel?.();
     list.replaceChildren();
   };
