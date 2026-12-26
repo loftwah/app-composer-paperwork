@@ -1601,7 +1601,9 @@ async function checkAll(browser, base, getPhoneBrowser) {
   const numbered = await PDFDocument.create();
   for (let i = 1; i <= 100; i++) {
     const sheet = numbered.addPage();
-    numbered.getForm().createTextField("Field " + i).addToPage(sheet);
+    const field = numbered.getForm().createTextField("Field " + i);
+    field.addToPage(sheet);
+    if (i === 1) field.addToPage(sheet, { x: 100, y: 500 });
   }
   const review = await browser.newPage();
   try {
@@ -1611,6 +1613,16 @@ async function checkAll(browser, base, getPhoneBrowser) {
       mimeType: "application/pdf",
       buffer: Buffer.from(await numbered.save()),
     });
+    const peers = review.locator('#fields [data-field="Field 1"]');
+    const next = review.locator("#next-blank");
+    await next.waitFor();
+    assert.equal(await peers.count(), 2);
+    for (const [text, count] of [["A", 99], ["Ada", 99], ["   ", 100], ["", 100]]) {
+      await peers.first().fill(text);
+      assert.equal(await peers.last().inputValue(), text);
+      assert.equal(await next.innerText(), "Next blank (" + count + ")");
+    }
+    receipt.checks.shared_field_edits = "pass";
     await review.locator("#review").click();
     await review.locator("#review-search").fill("page 1");
     const matches = review.locator("#review-list button:visible");

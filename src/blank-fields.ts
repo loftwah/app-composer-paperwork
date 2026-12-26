@@ -2,7 +2,7 @@ import type { Snapshot, Widget } from "./document.ts";
 
 // PDF fields can have several widgets (including one per radio option).
 // Only PDF-required boxes need a tick. Optional boxes can stay unchecked.
-function isAnswered(value: Snapshot["values"][string]) {
+export function isAnswered(value: Snapshot["values"][string]) {
   if (Array.isArray(value)) return value.some((v) => v.trim());
   return typeof value === "string" ? !!value.trim() : value;
 }

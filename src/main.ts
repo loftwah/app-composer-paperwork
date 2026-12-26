@@ -5,7 +5,7 @@ import { findDialog } from "./find.ts";
 import { pagePicker } from "./page-picker.ts";
 import { fillForm } from "./fill-form.ts";
 import { signaturePad } from "./signature-pad.ts";
-import { blankFields, openingHint, reviewFields } from "./blank-fields.ts";
+import { blankFields, isAnswered, openingHint, reviewFields } from "./blank-fields.ts";
 import { validateConfiguration } from "./config.ts";
 import { exportDocument } from "./export.ts";
 import { lines } from "./text.ts";
@@ -171,7 +171,7 @@ button("clear-field").addEventListener(
   () => documentMenu.hidePopover(),
   { capture: true },
 );
-function syncChrome() {
+function syncChrome(refreshBlanks = true) {
   document.body.classList.toggle("has-document", !!doc);
   syncActionPlacement();
   for (const id of ["open", "start-open", "sample", "import-help-sample"])
@@ -189,7 +189,7 @@ function syncChrome() {
   button("properties").disabled = !doc || busy;
   button("browse-pages").hidden = button("review-pages").hidden = !doc || doc.viewports.length < 2;
   button("browse-pages").disabled = busy;
-  updateBlankFields();
+  if (refreshBlanks) updateBlankFields();
   // Keep the pressed text node intact while a field blurs between down and up.
   // WebKit can otherwise drop the click that starts the download.
   const saveLabel = busy && !opening && doc ? "Preparing…" : "Save PDF";
@@ -290,6 +290,9 @@ function remember(snapshot = state) {
 }
 function updateHistory() {
   updateBlankFields();
+  updateUndoRedo();
+}
+function updateUndoRedo() {
   const pendingField = !!fieldStart && dirty;
   for (const id of ["undo", "undo-mobile"]) {
     const el = document.getElementById(id) as HTMLButtonElement | null;
@@ -807,6 +810,7 @@ function renderFields() {
   layer.replaceChildren();
   if (!doc) return;
   const viewport = doc.viewports[pageIndex];
+  const groups = new Map<string, ReturnType<typeof fieldControl>[]>();
   for (const widget of doc.widgets[pageIndex]) {
     const [x1, y1] = viewport.convertToViewportPoint(
         widget.rect[0],
@@ -850,7 +854,11 @@ function renderFields() {
       selected = "";
       showSelection();
     };
+    const peers = groups.get(widget.fieldName) ?? [];
+    peers.push(input);
+    groups.set(widget.fieldName, peers);
     input.oninput = () => {
+      const previous = state.values[widget.fieldName];
       if (!fieldStart) fieldStart = clone(state);
       if (input instanceof HTMLSelectElement)
         state.values[widget.fieldName] = Array.from(input.selectedOptions).map(
@@ -860,14 +868,16 @@ function renderFields() {
         state.values[widget.fieldName] = (input as HTMLInputElement).checked;
       else state.values[widget.fieldName] = input.value;
       dirty = true;
-      revokeOutput();
-      updateHistory();
+      // Only crossing the blank/answered boundary changes the count.
+      // Next blank still computes the destination when the user clicks it.
+      const refreshBlanks = previous === undefined ||
+        isAnswered(previous) !== isAnswered(state.values[widget.fieldName]);
+      revokeOutput(refreshBlanks);
+      updateUndoRedo();
       // Multiple widgets may represent one PDF field on the same page.
       // Mirror the shared value without moving focus or recording another edit.
-      for (const peer of layer.querySelectorAll<
-        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-      >("[data-field]")) {
-        if (peer === input || peer.dataset.field !== widget.fieldName) continue;
+      for (const peer of peers) {
+        if (peer === input) continue;
         if (peer instanceof HTMLSelectElement && input instanceof HTMLSelectElement) {
           const selected = new Set(Array.from(input.selectedOptions, (o) => o.value));
           for (const option of peer.options) option.selected = selected.has(option.value);
@@ -2961,7 +2971,7 @@ button("fit").onclick = () => {
   hidePreview();
   void renderPage();
 };
-function revokeOutput() {
+function revokeOutput(refreshBlanks = true) {
   if ($("status").textContent === overlapMessage) $("status").dataset.visible = "false";
   if (outputUrl) {
     URL.revokeObjectURL(outputUrl);
@@ -2977,7 +2987,7 @@ function revokeOutput() {
       node.dataset.visible = "false";
     }
   }
-  syncChrome();
+  syncChrome(refreshBlanks);
 }
 button("page-png").onclick = async () => {
   if (!doc || busy || $("page").inert) return;
