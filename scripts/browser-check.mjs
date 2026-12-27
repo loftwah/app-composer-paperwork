@@ -262,6 +262,30 @@ async function checkReplacementRecovery(browser, base, label, options) {
     await (await chooser).setFiles(replacement);
   };
 
+  // Hold a replacement while the user continues editing the open document.
+  await page.goto(base);
+  await page.locator("#pdf-file").setInputFiles(file);
+  await renderReady();
+  await page.evaluate(() => {
+    const original = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      File.prototype.arrayBuffer = original;
+      await new Promise(resolve => { window.resumeRead = resolve; });
+      return original.call(this);
+    };
+  });
+  await page.locator("#pdf-file").setInputFiles(replacement);
+  await page.waitForFunction(() => !!window.resumeRead);
+  await nameField.fill("Late revision");
+  await nameField.press("Tab");
+  await page.evaluate(() => window.resumeRead());
+  await page.waitForFunction(() => document.querySelector("#status").textContent.includes("PDF changed"));
+  assert.equal(await nameField.inputValue(), "Late revision");
+  assert.equal(await page.locator("#filename").textContent(), originalName);
+  await openReplacement();
+  await page.waitForFunction(() => document.querySelector("#filename").textContent === "garden-form.pdf");
+  receipt.checks["slow_file_retains_edits_" + label] = "pass";
+
   // Hold a sample beyond the point where the user has edited their own PDF.
   const workshop = "**/examples/moss-workshop-ballot.pdf";
   const sampleUrl = new URL("?sample=workshop", base).href;

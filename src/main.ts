@@ -493,14 +493,26 @@ const samples = {
   lab: { path: "/examples/paperwork-lab.pdf", name: "Paperwork Lab.pdf" },
   workshop: { path: "/examples/moss-workshop-ballot.pdf", name: "Moss workshop ballot.pdf" },
 } as const;
+// A replacement was authorised for the current edits only. A slow file read
+// or first-page render must never discard changes made in the meantime.
+function replacementGuard() {
+  const source = doc;
+  const edits = JSON.stringify(state);
+  return () => {
+    if (doc === source && JSON.stringify(state) === edits) return true;
+    showOpenError("Your PDF changed while the next file was opening. Save your edits, then open the file again.");
+    return false;
+  };
+}
 async function loadSample(sample: keyof typeof samples = "garden") {
   const revision = ++openRevision;
+  const stillCurrent = replacementGuard();
   const { path, name } = samples[sample];
   try {
     const response = await fetch(path);
     if (!response.ok) throw new Error("Sample unavailable.");
     const bytes = new Uint8Array(await response.arrayBuffer());
-    if (revision === openRevision) await load(bytes, name);
+    if (revision === openRevision) await load(bytes, name, stillCurrent);
   } catch {
     if (revision === openRevision)
       showOpenError("The sample could not load. Try opening a local PDF.");
@@ -515,6 +527,7 @@ function showOpenError(message: string) {
 }
 async function loadFile(file: File, stamp?: SignatureStamp) {
   const revision = ++openRevision;
+  const stillCurrent = replacementGuard();
   if (file.size > LIMITS.bytes)
     return showOpenError(
       "Choose a PDF smaller than 30 MB. Your current work is still here.",
@@ -527,7 +540,7 @@ async function loadFile(file: File, stamp?: SignatureStamp) {
       showOpenError("Couldn’t read that PDF. Check that the file is available and open it again.");
     return;
   }
-  if (revision === openRevision) await load(bytes, file.name, stamp);
+  if (revision === openRevision) await load(bytes, file.name, stillCurrent, stamp);
 }
 function measureFitZoom(viewport: OpenDocument["viewports"][number]) {
   const editor = $("editor");
@@ -577,8 +590,8 @@ async function renderPdfPageToCanvas(
   return canvas;
 }
 
-async function load(bytes: Uint8Array, name: string, stamp?: SignatureStamp) {
-  if (busy) return;
+async function load(bytes: Uint8Array, name: string, stillCurrent: () => boolean, stamp?: SignatureStamp) {
+  if (busy || !stillCurrent()) return;
   opening = busy = true;
   syncChrome();
   status("Opening your PDF…");
@@ -603,6 +616,10 @@ async function load(bytes: Uint8Array, name: string, stamp?: SignatureStamp) {
       return;
     }
 
+    if (!stillCurrent()) {
+      await next.pdf.loadingTask.destroy().catch(() => {});
+      return;
+    }
     // Retire any in-flight page work before adopting the candidate.
     renderGeneration++;
     const old = doc;
