@@ -519,7 +519,14 @@ async function loadFile(file: File, stamp?: SignatureStamp) {
     return showOpenError(
       "Choose a PDF smaller than 30 MB. Your current work is still here.",
     );
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    if (revision === openRevision)
+      showOpenError("Couldn’t read that PDF. Check that the file is available and open it again.");
+    return;
+  }
   if (revision === openRevision) await load(bytes, file.name, stamp);
 }
 function measureFitZoom(viewport: OpenDocument["viewports"][number]) {

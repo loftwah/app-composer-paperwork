@@ -727,3 +727,17 @@ test("an open generic-title incident is reused by its body marker", async (t) =>
   assert.equal(receipt.alert.state, "updated");
   assert.equal(github.issues[0].title, legacyTitle);
 });
+
+test("a fast guard cannot hide a two-minute wait for the live build", async t => {
+  const dir = ownedDir(t), github = fakeGitHub(), clock = fakeClock();
+  const run = runFor(dir, clock, github, {
+    wallClock: () => FE_GUARD_START,
+    firstEditAt: new Date(+FE_GUARD_START - 119_000).toISOString(),
+    targetMs: 120_000, limitMs: 120_000,
+  });
+  await run.stage("live", async () => clock.advance(1_000));
+  const receipt = await run.finish({ liveRevision: SHA });
+  assert.equal(receipt.notes.firstEditToGuardStartMs, 119_000);
+  assert.equal(receipt.notes.firstEditToLiveIdentityMs, 120_000);
+  assert.match(github.issues[0].title, /120s/);
+});

@@ -10,6 +10,7 @@ import { verifyStaticAssets } from "./verify-static-assets.mjs";
 import { verifySeo } from "./verify-seo.mjs";
 import { sharePath } from "./seo.mjs";
 import {
+  COMPOSER_LIMIT_MS,
   createGitHubAdapter,
   createReleaseRun,
 } from "./lib/release-timing.mjs";
@@ -62,6 +63,8 @@ const release = createReleaseRun({
   releasePath: "scripts/deploy.mjs",
   kind: "worker-static-assets",
   receiptDir: ".release/timing",
+  limitMs: COMPOSER_LIMIT_MS,
+  targetMs: COMPOSER_LIMIT_MS,
   firstEditAt: process.env.PAPERWORK_FIRST_EDIT_AT,
   github,
 });
@@ -224,6 +227,8 @@ try {
       timing: {
         status: receipt.status,
         totalMs: receipt.totalMs,
+        firstEditToGuardStartMs: receipt.notes.firstEditToGuardStartMs ?? null,
+        firstEditToLiveIdentityMs: receipt.notes.firstEditToLiveIdentityMs ?? null,
         receipt: `.release/timing/receipt-${receipt.runId}.json`,
       },
     }),

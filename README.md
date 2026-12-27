@@ -19,7 +19,7 @@ pnpm dev
 
 Use `pnpm dev:worker` to test the static Worker on port 4265. Run `pnpm generate-types` to check both configuration files. After `pnpm build`, preview the upload with `pnpm --dir edge cf deploy --prebuilt --no-provision --dry-run`. The custom domain, compatibility date and 404 behavior live in `edge/cloudflare.config.ts`. The asset directory lives in `edge/wrangler.config.ts`.
 
-Release from clean pushed main with `pnpm run deploy`. The release checks the static target and prepared bytes before upload, then compares the served assets and public metadata. To recover, revert the affected change on main and run the guarded release again.
+Before the first edit, run `export PAPERWORK_FIRST_EDIT_AT=$(date -u +%FT%TZ)`. Carry that timestamp through retries. Allow 120 seconds through live verification of the changed task. The guard covers only part of that interval. Release from clean pushed main with `pnpm run deploy`. The release checks the static target and prepared bytes before upload, then compares the served assets and public metadata. To recover, revert the affected change on main and run the guarded release again.
 
 ## Use
 

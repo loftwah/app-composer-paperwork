@@ -275,6 +275,21 @@ async function checkReplacementRecovery(browser, base, label, options) {
   await renderReady();
   assert.equal(await page.locator("#filename").textContent(), originalName);
   await page.unroute(workshop);
+  // The underlying file can disappear between selection and reading.
+  await page.evaluate(() => {
+    const original = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      File.prototype.arrayBuffer = original;
+      return Promise.reject(new DOMException("Unavailable", "NotReadableError"));
+    };
+  });
+  await page.locator("#pdf-file").setInputFiles(replacement);
+  await page.waitForFunction(() =>
+    document.querySelector("#status").textContent.includes("Couldn’t read") &&
+    document.querySelector("#pdf-file").files.length === 0);
+  assert.equal(await page.locator("#filename").textContent(), originalName);
+  await page.locator("#pdf-file").setInputFiles(replacement);
+  await page.waitForFunction(() => document.querySelector("#filename").textContent === "garden-form.pdf");
 
   let release;
   const held = new Promise(resolve => { release = resolve; });
