@@ -170,6 +170,7 @@ try {
       [
         "--dir",
         "edge",
+        "exec",
         "cf",
         "deploy",
         "--prebuilt",
