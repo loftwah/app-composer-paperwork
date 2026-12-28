@@ -2144,6 +2144,7 @@ body:not(.has-document) :is(#more-actions, .mobile-history) {
 }
 #pages-list button[aria-current] { box-shadow: inset 0 0 0 2px var(--focus); }
 #pages-list small { font-size: 12px; }
+#pages-list .page-work { font-weight: 700; line-height: 1.35; text-wrap: balance; }
 #pages-list span { display:grid; place-items:center; width:100%; height:144px; font-size:12px; }
 #pages-list canvas { display: block; object-fit: contain; width: 100%; height: 144px; }
 

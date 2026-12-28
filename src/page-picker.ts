@@ -97,7 +97,10 @@ export function pagePicker(
     const label = document.createElement("strong");
     label.textContent = "Page " + (i + 1);
     const count = document.createElement("small");
-    const fields = state ? reviewFields([widgets], state.values).length : 0;
+    const reviewed = state ? reviewFields([widgets], state.values) : [];
+    const fields = reviewed.length;
+    const missing = reviewed.filter(field => field.missing).length;
+    const blank = reviewed.filter(field => field.status === "Blank" && !field.missing).length;
     count.hidden = !state;
     count.textContent = [
       fields ? fields + (fields === 1 ? " field" : " fields") : "No fields",
@@ -105,6 +108,15 @@ export function pagePicker(
     ].filter(Boolean).join(" · ");
     if (i === current) button.setAttribute("aria-current", "page");
     button.append(image, label, count);
+    if (missing || blank) {
+      const attention = document.createElement("small");
+      attention.className = "page-work";
+      attention.textContent = [
+        missing ? missing + " required " + (missing === 1 ? "answer" : "answers") + " missing" : "",
+        blank ? blank + " optional " + (blank === 1 ? "blank" : "blanks") : "",
+      ].filter(Boolean).join(" · ");
+      button.append(attention);
+    }
     list.append(button);
     observer.observe(button);
   }
