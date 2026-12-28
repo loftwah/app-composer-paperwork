@@ -717,7 +717,9 @@ function preparePage(source: OpenDocument, index: number, scale: number) {
     "aria-label",
     `PDF page ${index + 1} of ${source.viewports.length}`,
   );
-  $("zoom-label").textContent = `${Math.round(scale * 100)}%`;
+  const level = `${Math.round(scale * 100)}%`;
+  $("zoom-label").textContent = level;
+  $("zoom-label").setAttribute("aria-label", level + " · Reset zoom to 100%");
   $<HTMLSelectElement>("page-number").value = String(index);
   button("previous").disabled = index === 0;
   button("next").disabled = index === source.viewports.length - 1;
@@ -3000,6 +3002,7 @@ function setZoom(value: number) {
   const next = $("page").getBoundingClientRect();
   workspace.scrollBy(next.left + x * zoom - cx, next.top + y * zoom - cy);
 }
+button("zoom-label").onclick = () => setZoom(1);
 button("zoom-in").onclick = () => setZoom(zoom * 1.2);
 button("zoom-out").onclick = () => setZoom(zoom / 1.2);
 button("fit").onclick = () => {

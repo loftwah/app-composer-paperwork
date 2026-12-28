@@ -746,8 +746,12 @@ input {
 .page-controls select {
   min-height: 44px;
 }
-.zoom-controls output {
-  min-width: 42px;
+#zoom-label {
+  min-width: 46px;
+  padding-inline: 3px;
+  font-size: 13px;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -1400,7 +1404,7 @@ body[data-drop-hint]::after {
   .page-bar .icon-button {
     width: 44px;
   }
-  .zoom-controls output {
+  #zoom-label {
     font-size: 12px;
   }
   .text-options {
@@ -2538,7 +2542,7 @@ body:not(.has-document) :is(#organise, #quick-find, #read) {
     padding-inline: 2px;
     flex-wrap: nowrap;
   }
-  .zoom-controls output {
+  #zoom-label {
     min-width: 35px;
     font-size: 11px;
   }
