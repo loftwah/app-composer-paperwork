@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "wrangler": "4.164.0",
-    "cf": "1.1.0"
+    "wrangler": "4.177.0",
+    "cf": "1.4.0"
   }
 }
