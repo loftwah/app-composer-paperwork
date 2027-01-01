@@ -96,9 +96,17 @@ test(
     symlinkSync(decoy, link);
     assert.deepEqual(recoverCaptures(root), [{ name, bytes: bytes.length }]);
     assert(existsSync(abandoned));
-    await createCapture()(
+    // Keep this recovery check independent of host capacity. Exercise both
+    // sides of the real default reserve with a single synthetic pixel.
+    let bavail = 2 * 1024 ** 3;
+    const capture = createCapture({ space: () => ({ bavail, bsize: 1 }) });
+    const path = join(root, "new.png");
+    await assert.rejects(capture({}, { path }), /available space/);
+    assert(!existsSync(path));
+    bavail += bytes.length;
+    await capture(
       { screenshot: async () => bytes },
-      { path: join(root, "new.png") },
+      { path },
     );
     assert(!existsSync(abandoned));
     assert.deepEqual(recoverCaptures(root, { apply: true }), []);
