@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4264",
-    "check": "tsc --noEmit && pnpm test",
+    "check:types": "tsc --noEmit",
+    "check": "pnpm check:types && pnpm test",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "build": "pnpm build:site && pnpm --dir edge exec cf build --mode production",
     "deploy": "node scripts/deploy.mjs",
