@@ -26,19 +26,15 @@ import {
 } from "./document";
 import {
   penPath,
-  centeredBox,
   circleDragBox,
   circleRadius,
-  clampBox,
   defaultCirclePlacement,
   hitBounds,
   imagePlacement,
-  inkVisualBounds,
   resizeBox,
   textPlacement,
   tickPlacement,
   tickPoints,
-  tickVisualBounds,
   visualBounds,
   type Rect,
 } from "./geometry.ts";

@@ -6,7 +6,6 @@ import {
   PDFDropdown,
   PDFOptionList,
   PDFName,
-  PDFDict,
 } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import * as pdfjs from "pdfjs-dist";

@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4264",
     "check:types": "tsc --noEmit",
-    "check": "pnpm check:types && pnpm test",
+    "check": "pnpm lint && pnpm format:check && pnpm test",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "build": "pnpm build:site && pnpm --dir edge exec cf build --mode production",
     "deploy": "node scripts/deploy.mjs",
@@ -18,7 +18,9 @@
     "samples": "node scripts/sample.mjs",
     "build:site": "vite build && node scripts/identity.mjs",
     "dev:worker": "pnpm build:site && pnpm --dir edge exec cf dev -- --port 4265",
-    "generate-types": "pnpm --dir edge exec cf workers types --no-include-runtime && tsc --ignoreConfig --noEmit --skipLibCheck --strict --module nodenext --target es2024 edge/cloudflare.config.ts edge/wrangler.config.ts edge/.cloudflare/types/index.d.ts"
+    "generate-types": "pnpm --dir edge exec cf workers types --no-include-runtime && tsc --ignoreConfig --noEmit --skipLibCheck --strict --module nodenext --target es2024 edge/cloudflare.config.ts edge/wrangler.config.ts edge/.cloudflare/types/index.d.ts",
+    "lint": "pnpm check:types --noUnusedLocals --noUnusedParameters",
+    "format:check": "prettier --check package.json tsconfig.json \"edge/*.ts\" \"src/{config,copy-preview,export,metadata,organiser,page-copy,signature-pad,text}.ts\" \"scripts/{audit-dependencies,check-pages,identity,sample,seo,verify-check-browser,verify-seo}.mjs\""
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438",
@@ -31,6 +33,7 @@
     "wrangler": "4.177.0",
     "playwright": "1.66.1",
     "pngjs": "7.0.0",
-    "cf": "1.4.0"
+    "cf": "1.4.0",
+    "prettier": "3.10.3"
   }
 }

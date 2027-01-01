@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-`pnpm build` bundles the pinned PDF.js worker, rendering resources, pdf-lib, fontkit and local font. `pnpm check` runs strict TypeScript and focused real-PDF export tests. `pnpm exec vite preview --host 127.0.0.1 --port 4264` serves the built app. Vite builds the site first. Paperwork then adds the PDF resources and build identity. The `edge` workspace lets the pinned cf CLI package that completed directory with the Wrangler bundler. Running Vite a second time would erase those files.
+`pnpm build` bundles the pinned PDF.js worker, rendering resources, pdf-lib, fontkit and local font. `pnpm check` runs strict TypeScript, formatting checks and focused real-PDF export tests. Use `pnpm lint` to include unused locals and parameters in the type check. Run `pnpm format:check` for the project and edge configuration, selected editor modules and release scripts listed in package.json. `pnpm exec vite preview --host 127.0.0.1 --port 4264` serves the built app. Vite builds the site first. Paperwork then adds the PDF resources and build identity. The `edge` workspace lets the pinned cf CLI package that completed directory with the Wrangler bundler. Running Vite a second time would erase those files.
 
 Use `pnpm dev:worker` to test the static Worker on port 4265. Run `pnpm generate-types` to check both configuration files. After `pnpm build`, preview the upload with `pnpm --dir edge cf deploy --prebuilt --no-provision --dry-run`. The custom domain, compatibility date and 404 behavior live in `edge/cloudflare.config.ts`. The asset directory lives in `edge/wrangler.config.ts`.
 
