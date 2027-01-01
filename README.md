@@ -59,8 +59,8 @@ node scripts/browser-check.mjs
 # With the built site running on port 4264
 node scripts/check-reader.mjs
 node scripts/check-read-only.mjs
-node scripts/check-pages.mjs
-python scripts/verify-pages.py
+# Verify the temporary page copies with PyMuPDF before the browser closes.
+PAPERWORK_PYTHON=python node scripts/check-pages.mjs
 python tests/fixtures/paperwork-fixtures/verify_output.py \
   --completed output/acceptance/paperwork-lab-interactive-mixed-completed.pdf \
   --expected-values tests/fixtures/paperwork-fixtures/expected-fields-example.json \

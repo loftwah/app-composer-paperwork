@@ -1,5 +1,6 @@
 import { capture } from "./lib/capture.mjs";
 import { withCheckBrowser } from "./lib/check-browser.mjs";
+import { execFileSync } from "node:child_process";
 import { chromium, webkit } from "playwright";
 import { PDFDocument } from "pdf-lib";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -39,13 +40,16 @@ for (const [engine, width] of [
     const click = (id) => (mobile ? page.tap(id) : page.click(id));
     const shot = (name) =>
       capture(page, { path: out + "/" + width + "-" + name + ".png" });
+    const downloads = new Map();
     const download = async (name, control = "#sheet-save") => {
       const [file] = await Promise.all([
         page.waitForEvent("download"),
         click(control),
       ]);
       assert.match(file.suggestedFilename(), /[.]pdf$/i, name);
-      return PDFDocument.load(readFileSync(await file.path()));
+      const path = await file.path();
+      downloads.set(name, path);
+      return PDFDocument.load(readFileSync(path));
     };
     await page.goto(base);
     await shot("start");
@@ -234,6 +238,20 @@ for (const [engine, width] of [
     assert.equal((await download("combined")).getPageCount(), 5);
     await click("#organiser-close");
     assert.deepEqual(errors, []);
+    // The browser owns the temporary downloads. Verify before it closes.
+    if (process.env.PAPERWORK_PYTHON) {
+      execFileSync(
+        process.env.PAPERWORK_PYTHON,
+        [
+          "scripts/verify-pages.py",
+          String(width),
+          ...["extract", "redacted", "combined", "compact"].map((name) =>
+            downloads.get(name),
+          ),
+        ],
+        { stdio: "inherit", timeout: 30_000 },
+      );
+    }
     console.log(width, "passed");
   });
 }

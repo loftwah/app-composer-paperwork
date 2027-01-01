@@ -155,11 +155,26 @@ try {
     await page.keyboard.press("Space");
     const bounds = () => page.locator(".selection-outline").getAttribute("data-page-space")
       .then(JSON.parse);
+    const centre = () => circle.locator("circle").evaluate((mark) => ({
+      x: Number(mark.getAttribute("cx")),
+      y: Number(mark.getAttribute("cy")),
+    }));
     const initial = await bounds();
+    const start = await centre();
     await page.keyboard.press("Shift+ArrowRight");
     assert.equal((await bounds()).x, initial.x + 10);
+    const moved = { x: start.x + 10, y: start.y };
+    assert.deepEqual(await centre(), moved);
+    await page.locator("#undo").click();
+    assert.deepEqual(await centre(), start);
+    await page.locator("#redo").click();
+    assert.deepEqual(await centre(), moved);
+    await circle.focus();
+    await page.keyboard.press("Space");
     await page.keyboard.press("=");
     assert.ok((await bounds()).w > initial.w);
+    const finalCentre = await centre();
+    console.log(angle, "rotated circle before export", finalCentre);
     await page.keyboard.press("Tab");
     assert.equal(await page.locator(".handle:focus").count(), 1);
     await page.keyboard.press("Tab");
@@ -212,6 +227,7 @@ try {
       all_native_widget_bounds: "pass",
       repeated_text_widgets: "pass",
       keyboard_mark_placement_and_traversal: "pass",
+      rotated_mark_move_undo_redo: "pass",
       page_preview_jump_and_return: "pass",
       actual_saved_values: "pass",
     }),
