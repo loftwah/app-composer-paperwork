@@ -58,7 +58,7 @@
         brand.href = composerHome.href;
         brand.setAttribute("aria-label", "Maestro home");
         const image = document.createElement("img");
-        image.src = new URL("composer-icon-20261022b-96.png", assetBase).href;
+        image.src = new URL("maestro-ink.svg", assetBase).href;
         image.alt = "";
         image.width = image.height = 40;
         const wordmark = document.createElement("span");
@@ -94,11 +94,17 @@
         // Make something: the anonymous first view leads with finished jobs.
         { name: "Create a site", description: "Choose a starting point and export a portable brief.", keywords: "create site website build start app project init new brief", aliases: ["create site", "new site", "new project", "start a project", "build a website", "init"], audience: "public", group: "make", path: "/init", icon: "spark" },
         { name: "Shape your content", description: "Design typed fields and a content model for your app.", keywords: "content model fields form cms collection builder schema", aliases: ["content model", "fields", "forms", "cms", "content builder", "content and form builder"], audience: "public", group: "make", path: "/init/content", icon: "settings" },
+        { name: "App ideas", description: "Find a starting point and make an editable brief.", keywords: "what can I build ideas app recipes examples project brief waitlist podcast RSVP bookings directory", aliases: ["app ideas", "what can I build", "build an app", "project ideas"], audience: "public", group: "more", path: "/ready#ideas", icon: "spark" },
+        { name: "Event programmes", description: "Make a gig poster and keep an editable running order.", keywords: "gig poster concert show set times stage venue ticket lineup running order", aliases: ["event programme", "event program", "gig", "gig poster", "running order", "concert", "set times"], audience: "public", group: "more", path: "/init/content?pattern=programmes#model-try", icon: "spark" },
         { name: "Prepare launch artwork", description: "Launch Kit: make icons, PWA assets and social images from your artwork.", keywords: "icons icon favicon social image launch artwork branding pwa profile card", aliases: ["launch kit", "icons", "favicon", "site icon", "app icon", "make a favicon", "make an icon", "social images", "pwa", "brand assets"], audience: "public", group: "make", href: "https://composer-launch-kit.loftwah.workers.dev/", image: "apps/launch-kit-20261023-32.png", catalogue: "launch-kit" },
         // Continue exploring: what is working, and how to make a first change.
         { name: "See working apps", description: "Open a shipped app, try it standalone or take its source.", keywords: "apps examples library tools shipped working catalogue", aliases: ["apps", "examples", "tools", "library", "all apps"], audience: "public", group: "explore", path: "/apps", icon: "stacks" },
         { name: "Follow the tutorial", description: "Make a first change, step by step, with recovery help.", keywords: "learn tutorial help start guide first change", aliases: ["learn", "tutorial", "guide", "help", "getting started", "follow-along tutorial"], audience: "public", group: "explore", path: "/learn", icon: "book" },
         { name: "Browse by task", description: "Find the right tool or example for what you want to make.", keywords: "discover tasks jobs roles examples tools", aliases: ["discover", "jobs", "roles", "explore app composer"], audience: "public", group: "explore", path: "/discover", icon: "compass" },
+        { name: "Game Studio", description: "Play browser games or write a game brief.", keywords: "loftwah spawn games arcade cost of living nothin but net protektahz", aliases: ["games", "spawn games"], audience: "public", group: "more", path: "/games", icon: "play" },
+        { name: "Play SP-16", description: "Tap the pads, record a pattern and arrange a beat in Spin.", keywords: "drum machine sampler sequencer pads beats music drums sp16", aliases: ["sp16", "sp-16", "make a beat", "play drums", "drum machine"], audience: "public", group: "more", href: "https://spin.loftwah.com/sp16/", icon: "play" },
+        { name: "Drum machines", description: "Hear the same beat on Spawn and Spin. Play it yourself.", keywords: "loft mp16 loftwah fm sp16 spawn spin drums pads hip hop sampler shiit beats", aliases: ["compare drum machines", "mp-16", "mp16"], audience: "public", group: "more", path: "/articles/drum-machines", icon: "play" },
+        { name: "Loftwah Pro Bodyboarding", description: "Watch the trailer or play on Spawn.", keywords: "bodyboard boogie board surf surfing game wrong way right tahiti torquay margaret river pro tour hold the pocket heats", aliases: ["bodyboarding", "bodyboarding game", "wrong way right"], audience: "public", group: "more", path: "/articles/loftwah-pro-bodyboarding", icon: "play" },
         // Use a tool: real tools that work without an account where possible.
         { name: "Check a page before sharing", description: "Link Check: inspect icons, share images, metadata and headings.", keywords: "check link url page inspect seo metadata social preview report icons share", aliases: ["check a link", "link check", "seo", "metadata", "social preview"], audience: "public", group: "tool", href: "https://share.loftwah.com/", image: "apps/linkcheck-small-20261018.webp", catalogue: "linkcheck" },
         { name: "Fill or sign a PDF", description: "Paperwork: fill fields, draw and sign locally. Files stay in your browser.", keywords: "pdf form fill sign document signature print local paperwork", aliases: ["pdf", "form", "sign", "paperwork", "fill a pdf"], audience: "public", group: "tool", href: "https://composer-paperwork.loftwah.workers.dev/", image: "apps/paperwork-icon-20261024.svg", catalogue: "paperwork" },
@@ -127,11 +133,11 @@
         { name: "Learn to draw in LDraw", description: "Follow the guide to draw, edit and save a diagram.", keywords: "ldraw drawing guide tutorial diagram save export", aliases: ["drawing guide", "ldraw guide"], audience: "public", group: "apps", href: "https://ldraw.loftwah.com/guide/", icon: "tool" },
         { name: "Here / there", description: "Collect photos and messages, then choose what to publish.", keywords: "photo photos guestbook contribute postcard approve moderation gallery", aliases: ["guestbook", "photos", "postcards", "publish"], audience: "public", group: "apps", path: "/guestbook/", image: "apps/herethere-small-20261018.webp", catalogue: "guestbook" },
         { name: "Linkarooie", description: "Arrange your links and approved photos into a page you control.", keywords: "profile curate collection favourites favorites showcase links publish share", aliases: ["profile", "links", "publish", "share"], audience: "public", group: "apps", path: "/showcase/", image: "apps/linkarooie-small-20261018.webp", catalogue: "showcase" },
-        { name: "Hello World", description: "Prove a small first application can build and deploy.", keywords: "hello deploy deployment reference first app", aliases: ["hello", "first app", "deploy"], audience: "public", group: "apps", href: "https://ready.loftwah.com/", image: "apps/hello-small-20261018.webp", catalogue: "hello" },
+        { name: "Hello World", description: "Prove a small first application can build and deploy.", keywords: "hello deploy deployment reference first app", aliases: ["hello", "first app", "deploy", "edit a greeting", "try without signing in"], audience: "public", group: "apps", href: "https://ready.loftwah.com/", image: "apps/hello-small-20261018.webp", catalogue: "hello" },
         { name: "Carry / forward", description: "Try a fictional portable assistant memory in an encrypted file.", keywords: "carry forward ai fictional memory encrypted vault", aliases: ["carry forward", "memory", "vault"], audience: "public", group: "apps", href: "https://ai.loftwah.com/", image: "apps/carryforward-small-20261018.webp", catalogue: "state" },
         // More shortcuts: advanced and operational routes, kept searchable and
         // collapsed in the first view instead of competing with the task groups.
-        { name: "Get Ready", description: "Prepare and check your development environment.", keywords: "setup tools deploy check readiness environment", audience: "public", group: "more", path: "/ready", icon: "terminal" },
+        { name: "Get Ready", description: "Set up a coding agent or ask yours to publish a Hello page.", keywords: "setup tools deploy check readiness environment beginner", aliases: ["no coding agent", "set up my first app", "install codex", "where do I start"], audience: "public", group: "more", path: "/ready", icon: "terminal" },
         { name: "Get Ready library and CLI", description: "Use the standalone Get Ready package and tools.", keywords: "package command terminal mcp standalone", audience: "public", group: "more", path: "/docs/how-it-works#standalone-get-ready", icon: "terminal" },
         { name: "Set up your project", description: "Take a complete portable project guide for an existing project.", keywords: "setup existing resume markdown instructions project guide", audience: "public", group: "more", path: "/setup", icon: "terminal" },
         { name: "Runbooks & resources", description: "Take the operating kit and working examples.", keywords: "resources runbooks incident pipeline hooks cheatsheet download kit", audience: "public", group: "more", path: "/resources", icon: "book" },
@@ -299,7 +305,7 @@
         if (!link.querySelector("img, .task-icon, svg")) {
             const symbol = document.createElement("span");
             symbol.className = "task-icon";
-            symbol.append(icon(taskIcons.terminal));
+            symbol.append(icon(entry.classList.contains("launcher-project") ? taskIcons.book : taskIcons.terminal));
             link.prepend(symbol);
         }
         if (!link.querySelector(".launcher-go")) {
@@ -777,6 +783,8 @@
         lastFocus = null;
     });
     dialog.addEventListener("click", event => {
+        if (event.target instanceof Element && event.target.closest("a[href]"))
+            return close();
         if (event.target !== dialog)
             return;
         const bounds = dialog.getBoundingClientRect();
@@ -883,8 +891,6 @@
             first.click();
         }
     });
-    for (const link of dialog.querySelectorAll("a"))
-        link.addEventListener("click", close);
     // Navigation restored from the browser's page cache must not keep a modal or
     // stale fixed-body lock over the page, including modified/new-tab clicks.
     window.addEventListener("pageshow", event => { if (event.persisted && dialog.open)

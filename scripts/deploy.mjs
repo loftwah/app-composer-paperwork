@@ -86,6 +86,7 @@ const stage = async (name, work) => {
 
 const paths = [
   "/brand/launcher.js",
+  "/brand/maestro-ink.svg",
   "/brand/launcher.css",
   "/brand/space-latin-20261018.woff2",
   "/brand/composer-icon-20261022b-96.png",
@@ -154,6 +155,7 @@ try {
       return {
         path,
         bytes,
+        ...(path.endsWith(".svg") ? { type: "image/svg+xml" } : {}),
         ...(path.endsWith(".png") ? { type: "image/png" } : {}),
         ...(path.endsWith(".webp") ? { type: "image/webp" } : {}),
         ...(path.endsWith(".mp4") ? { type: "video/mp4" } : {}),

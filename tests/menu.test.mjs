@@ -66,7 +66,7 @@ test("the local Apps menu controller is the reviewed Composer distribution with 
   const launcher = readFileSync("public/brand/launcher.js");
   assert.equal(
     createHash("sha256").update(launcher).digest("hex"),
-    "0192d69df31d80bb5474bc6a7479e94b5f8eba007c23d350c589de3b969ea900",
+    "5b435ef1e3986406082229f245e70c3bd7046c468d8441e373125738bd44b182",
     "public/brand/launcher.js must be the reviewed Composer distribution",
   );
   const code = launcher.toString("utf8");
